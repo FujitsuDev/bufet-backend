@@ -1,0 +1,49 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.1.1' apply false
+	id 'io.spring.dependency-management' version '1.1.7' apply false
+}
+
+subprojects {
+
+    apply plugin: 'java'
+    apply plugin:  'io.spring.dependency-management'
+
+    group = 'ru.fujitsu'
+    version = '0.0.1-SNAPSHOT'
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(24)
+        }
+    }
+
+    dependencies {
+        compileOnly 'org.projectlombok:lombok'
+        annotationProcessor 'org.projectlombok:lombok'
+        annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+
+        implementation 'org.mapstruct:mapstruct:1.6.3'
+
+        testCompileOnly 'org.projectlombok:lombok'
+        testImplementation 'org.springframework.boot:spring-boot-starter-test'
+        testAnnotationProcessor 'org.projectlombok:lombok'
+        testAnnotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+
+        runtimeOnly 'org.postgresql:postgresql:42.7.13'
+    }
+
+    repositories {
+        mavenCentral()
+    }
+
+    dependencyManagement {
+        imports {
+            mavenBom "org.springframework.boot:spring-boot-dependencies:4.1.1"
+        }
+    }
+
+    test {
+        useJUnitPlatform()
+    }
+}

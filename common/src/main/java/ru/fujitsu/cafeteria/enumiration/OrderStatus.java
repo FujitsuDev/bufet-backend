@@ -1,0 +1,28 @@
+package ru.fujitsu.cafeteria.enumiration;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+import java.util.EnumSet;
+import java.util.Map;
+
+@RequiredArgsConstructor
+@Getter
+public enum OrderStatus {
+
+    NOT_PAID("Не оплачен"),
+    PAID("Оплачен"),
+    ACCEPTED("Принят"),
+    IN_PROGRESS("Готовится"),
+    READY("Готов"),
+    DONE("Завершён");
+
+    private final String translate;
+
+    public static final Map<OrderStatus, EnumSet<OrderStatus>> statusMap = Map.of(
+            NOT_PAID, EnumSet.of(PAID),
+            PAID, EnumSet.of(ACCEPTED),
+            IN_PROGRESS, EnumSet.of(READY),
+            READY, EnumSet.of(DONE)
+    );
+}

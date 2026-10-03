@@ -1,0 +1,28 @@
+package ru.fujitsu.cafeteria.dto;
+
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.FieldDefaults;
+import ru.fujitsu.cafeteria.dto.orderitem.OrderItemDto;
+import ru.fujitsu.cafeteria.enumiration.OrderStatus;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@NoArgsConstructor
+@Getter
+@Setter
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class OrderSellerDto {
+    Long id;
+
+    String clientName;
+
+    OrderStatus status;
+
+    LocalDateTime pickupTime;
+
+    List<OrderItemDto> items;
+}

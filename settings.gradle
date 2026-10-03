@@ -1,0 +1,8 @@
+rootProject.name = 'cafeteria'
+
+include 'users'
+include 'cafeterias'
+include 'orders'
+include 'app'
+include 'common'
+include 'security'
