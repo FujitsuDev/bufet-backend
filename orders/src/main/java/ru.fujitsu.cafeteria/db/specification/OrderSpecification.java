@@ -1,14 +1,13 @@
 package ru.fujitsu.cafeteria.db.specification;
 
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.*;
 import lombok.experimental.UtilityClass;
 import org.springframework.data.jpa.domain.Specification;
 import ru.fujitsu.cafeteria.db.Order;
+import ru.fujitsu.cafeteria.db.OrderItem;
 import ru.fujitsu.cafeteria.dto.filter.OrderFilter;
 import ru.fujitsu.cafeteria.enumiration.OrderStatus;
+import ru.fujitsu.cafeteria.util.QueryUtils;
 
 import java.time.LocalDateTime;
 import java.util.LinkedList;
@@ -19,6 +18,10 @@ public class OrderSpecification {
 
     public static Specification<Order> formSpecification(OrderFilter filter, Long clientId, Long cafeteriaId) {
         return ((root, query, criteriaBuilder) -> {
+            if (query.getResultType() == null || !query.getResultType().equals(Order.class)) {
+                return criteriaBuilder.conjunction();
+            }
+
             return criteriaBuilder.and(
                     formPredicates(
                             root,
@@ -42,6 +45,10 @@ public class OrderSpecification {
     ) {
         List<Predicate> predicates = new LinkedList<>();
 
+        Fetch<Order, OrderItem> orderItemsFetch = root.fetch(Order.Fields.items, JoinType.LEFT);
+
+        query.distinct(true);
+
         formClientIdPredicate(root, query, criteriaBuilder, clientId, predicates);
 
         formCafeteriaIdPredicate(root, query, criteriaBuilder, cafeteriaId, predicates);
@@ -50,22 +57,19 @@ public class OrderSpecification {
 
         formStatusPredicate(root, query, criteriaBuilder, filter, predicates);
 
-        formQueryPredicate(root, query, criteriaBuilder, filter, predicates);
+        formQueryPredicate(orderItemsFetch, query, criteriaBuilder, filter, predicates);
 
         return predicates;
     }
 
-    private static void formQueryPredicate(Root<Order> root, CriteriaQuery<?> query, CriteriaBuilder criteriaBuilder, OrderFilter filter, List<Predicate> predicates) {
+    private static void formQueryPredicate(Fetch<Order, OrderItem> orderItemsFetch, CriteriaQuery<?> query, CriteriaBuilder criteriaBuilder, OrderFilter filter, List<Predicate> predicates) {
         String filterQuery = filter.getQuery();
         if (filterQuery != null) {
-            String pattern = getPattern(filterQuery);
-
-            //todo Подумать над фильтрацией по тексту
+            Join<Order, OrderItem> orderItemsJoin = (Join<Order, OrderItem>) orderItemsFetch;
+            predicates.add(
+                    criteriaBuilder.like(orderItemsJoin.get(OrderItem.Fields.productName), QueryUtils.formPattern(filterQuery))
+            );
         }
-    }
-
-    private String getPattern(String query) {
-        return String.join("", "%", query, "%");
     }
 
     private static void formStatusPredicate(Root<Order> root, CriteriaQuery<?> query, CriteriaBuilder criteriaBuilder, OrderFilter filter, List<Predicate> predicates) {

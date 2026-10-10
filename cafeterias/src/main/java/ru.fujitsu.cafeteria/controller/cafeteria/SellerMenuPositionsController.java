@@ -10,7 +10,6 @@ import ru.fujitsu.cafeteria.mapper.MenuPositionMapper;
 import ru.fujitsu.cafeteria.service.MenuPositionService;
 
 @RestController
-//todo убрать cafeteriaId с урлы. Буфет, к которому приклеплён продавец, будет браться из бд по id продавца
 @RequestMapping("seller/cafeterias/{cafeteriaId}/menu-positions")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @RequiredArgsConstructor

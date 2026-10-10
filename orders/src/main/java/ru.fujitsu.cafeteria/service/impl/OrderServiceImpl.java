@@ -25,8 +25,6 @@ public class OrderServiceImpl implements OrderService {
 
     OrderRepository repository;
 
-    //todo Необходимо подтягивать OrderItems
-
     @Override
     public Page<Order> getWithPaginationBySeller(Pageable pageable, OrderFilter filter, Long sellerId) {
         CafeteriaInfoDto cafeteriaInfo = cafeteriaClient.getInfoBySellerId(sellerId);

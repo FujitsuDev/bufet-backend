@@ -8,6 +8,7 @@ import ru.fujitsu.cafeteria.db.Category;
 import ru.fujitsu.cafeteria.db.MenuPosition;
 import ru.fujitsu.cafeteria.db.Product;
 import ru.fujitsu.cafeteria.dto.filter.MenuPositionFilter;
+import ru.fujitsu.cafeteria.util.QueryUtils;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -72,16 +73,12 @@ public class MenuPositionSpecification {
     ) {
         String filterQuery = filter.getQuery();
         if (filterQuery != null) {
-            String pattern = getPattern(filterQuery);
+            String pattern = QueryUtils.formPattern(filterQuery);
 
             predicates.add(
                     criteriaBuilder.like(productJoin.get(Product.Fields.name), pattern)
             );
         }
-    }
-
-    private String getPattern(String query) {
-        return String.join("", "%", query, "%");
     }
 
     private void formCategoryPredicate(
