@@ -24,7 +24,7 @@ public class OrderItem {
     )
     @SequenceGenerator(
             name = "order-item-id-gen",
-            sequenceName = "order-item-id-seq",
+            sequenceName = "order_item_id_seq",
             allocationSize = 10
     )
     Long id;

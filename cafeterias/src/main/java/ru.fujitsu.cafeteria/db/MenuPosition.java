@@ -32,7 +32,7 @@ public class MenuPosition {
     )
     @SequenceGenerator(
             name = "menu-position-id-gen",
-            sequenceName = "menu-position-id-seq",
+            sequenceName = "menu_position_id_seq",
             allocationSize = 1
     )
     Long id;

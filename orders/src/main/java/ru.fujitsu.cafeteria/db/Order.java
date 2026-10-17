@@ -28,8 +28,8 @@ public class Order {
     )
     @SequenceGenerator(
             name = "order-id-gen",
-            sequenceName = "order-id-seq",
-            allocationSize = 5
+            sequenceName = "order_id_seq",
+            allocationSize = 10
     )
     Long id;
 

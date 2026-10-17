@@ -23,7 +23,7 @@ public class User {
     )
     @SequenceGenerator(
             name = "user-id-gen",
-            sequenceName = "user-id-seq",
+            sequenceName = "user_id_seq",
             allocationSize = 1
     )
     Long id;
