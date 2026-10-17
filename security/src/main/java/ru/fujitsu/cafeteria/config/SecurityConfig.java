@@ -21,6 +21,9 @@ public class SecurityConfig {
             http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // TEMP-NOAUTH: временно всё открыто. Для возврата — раскоментить
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+                /*
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**", "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
                         .requestMatchers("/admin/**").hasAnyAuthority("ADMIN")
@@ -30,6 +33,7 @@ public class SecurityConfig {
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                 );
+                */
 
             return http.build();
     }

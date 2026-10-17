@@ -43,6 +43,10 @@ subprojects {
         }
     }
 
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs << '-parameters'
+    }
+
     test {
         useJUnitPlatform()
     }

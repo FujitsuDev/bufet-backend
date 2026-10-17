@@ -24,8 +24,8 @@ public class SellerOrderController {
 
     @GetMapping
     public Page<OrderSellerDto> getMyCafeteriaOrders(
-            @RequestParam Pageable pageable,
-            @RequestParam OrderFilter filter,
+            Pageable pageable,
+            OrderFilter filter,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         return service.getWithPaginationBySeller(pageable, filter, principal.getUserId())
