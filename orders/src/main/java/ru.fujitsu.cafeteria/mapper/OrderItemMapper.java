@@ -12,8 +12,7 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface OrderItemMapper {
     @Mapping(target = "orderId", source = "order.id")
-    @Mapping(target = "productId", source = "product.id")
-    OrderItemDto toDto(OrderItemDto dto);
+    OrderItemDto toDto(OrderItem entity);
 
     List<OrderItemDto> toDtos(List<OrderItem> entities);
 
@@ -25,5 +24,7 @@ public interface OrderItemMapper {
     @Mapping(target = "count", source = "dto.count")
     OrderItem create(CreateOrderItemDto dto, Order order);
 
-    List<OrderItem> create(List<CreateOrderItemDto> dtos, Order order);
+    default List<OrderItem> create(List<CreateOrderItemDto> dtos, Order order) {
+        return dtos.stream().map(dto -> create(dto, order)).toList();
+    }
 }
