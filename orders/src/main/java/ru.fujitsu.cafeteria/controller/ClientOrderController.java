@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import ru.fujitsu.cafeteria.dto.order.UpdateOrderDto;
 import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.dto.filter.OrderFilter;
 import ru.fujitsu.cafeteria.dto.order.CreateOrderDto;
@@ -39,6 +40,15 @@ public class ClientOrderController {
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         return mapper.toClientDto(service.create(dto, principal));
+    }
+
+    @PutMapping("{id}")
+    public void update(
+            @PathVariable Long id,
+            @RequestBody UpdateOrderDto dto,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        service.update(id, dto, principal);
     }
 
     @PostMapping("{id}/cancel")

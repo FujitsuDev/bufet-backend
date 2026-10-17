@@ -1,9 +1,9 @@
 package ru.fujitsu.cafeteria.client;
 
-import ru.fujitsu.cafeteria.dto.ProductInfoDto;
+import ru.fujitsu.cafeteria.dto.share.ProductShareDto;
 
 import java.util.List;
 
 public interface ProductClient {
-    List<ProductInfoDto> getInfoByIds(List<Long> ids);
+    List<ProductShareDto> getInfoByIds(List<Long> ids);
 }

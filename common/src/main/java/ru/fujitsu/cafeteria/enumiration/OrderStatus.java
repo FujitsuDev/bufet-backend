@@ -20,10 +20,12 @@ public enum OrderStatus {
 
     private final String translate;
 
-    public static final Map<OrderStatus, EnumSet<OrderStatus>> statusMap = Map.of(
+    public static final Map<OrderStatus, EnumSet<OrderStatus>> statusTransitMap = Map.of(
             NOT_PAID, EnumSet.of(PAID),
             PAID, EnumSet.of(ACCEPTED, CANCELLED),
             IN_PROGRESS, EnumSet.of(READY, CANCELLED),
             READY, EnumSet.of(DONE, CANCELLED)
     );
+
+    public static final EnumSet<OrderStatus> updatableStatuses = EnumSet.of(NOT_PAID);
 }

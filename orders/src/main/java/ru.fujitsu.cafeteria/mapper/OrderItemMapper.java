@@ -4,8 +4,8 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import ru.fujitsu.cafeteria.db.Order;
 import ru.fujitsu.cafeteria.db.OrderItem;
-import ru.fujitsu.cafeteria.dto.orderitem.CreateOrderItemDto;
-import ru.fujitsu.cafeteria.dto.orderitem.OrderItemDto;
+import ru.fujitsu.cafeteria.dto.order.orderitem.CreateOrderItemDto;
+import ru.fujitsu.cafeteria.dto.order.orderitem.OrderItemDto;
 
 import java.util.List;
 
@@ -26,4 +26,9 @@ public interface OrderItemMapper {
     OrderItem create(CreateOrderItemDto dto, Order order);
 
     List<OrderItem> create(List<CreateOrderItemDto> dtos, Order order);
+
+    @Mapping(target = "order", ignore = true)
+    OrderItem toEntity(OrderItemDto dto);
+
+    List<OrderItem> toEntities(List<OrderItemDto> items);
 }

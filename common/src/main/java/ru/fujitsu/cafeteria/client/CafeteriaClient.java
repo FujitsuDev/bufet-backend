@@ -1,9 +1,9 @@
 package ru.fujitsu.cafeteria.client;
 
-import ru.fujitsu.cafeteria.dto.CafeteriaInfoDto;
+import ru.fujitsu.cafeteria.dto.share.CafeteriaShareDto;
 
 public interface CafeteriaClient {
-    CafeteriaInfoDto getInfoBySellerId(Long sellerId);
+    CafeteriaShareDto getInfoBySellerId(Long sellerId);
 
-    CafeteriaInfoDto getInfoById(Long id);
+    CafeteriaShareDto getInfoById(Long id);
 }

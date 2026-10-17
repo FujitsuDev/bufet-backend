@@ -1,4 +1,4 @@
-package ru.fujitsu.cafeteria.controller.cafeteria;
+package ru.fujitsu.cafeteria.controller.cafeteria.seller;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

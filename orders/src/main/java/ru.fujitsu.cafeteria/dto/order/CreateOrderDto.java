@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
-import ru.fujitsu.cafeteria.dto.orderitem.CreateOrderItemDto;
+import ru.fujitsu.cafeteria.dto.order.orderitem.CreateOrderItemDto;
 
 import java.util.ArrayList;
 import java.util.List;

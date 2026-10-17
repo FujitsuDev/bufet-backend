@@ -10,9 +10,9 @@ import ru.fujitsu.cafeteria.dto.filter.MenuPositionFilter;
 public interface MenuPositionService {
     Page<MenuPosition> findAll(Long cafeteriaId, Pageable page, MenuPositionFilter filter);
 
-    void update(Long menuPositionId, UpdateMenuPositionDto dto);
+    void update(Long menuPositionId, Long cafeteriaId, UpdateMenuPositionDto dto);
 
-    void delete(Long menuPositionId);
+    void delete(Long menuPositionId, Long cafeteriaId);
 
     void create(Long cafeteriaId, CreateMenuPositionDto dto);
 }

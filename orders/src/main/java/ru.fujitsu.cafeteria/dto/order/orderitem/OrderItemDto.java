@@ -1,4 +1,4 @@
-package ru.fujitsu.cafeteria.dto.orderitem;
+package ru.fujitsu.cafeteria.dto.order.orderitem;
 
 
 import lombok.AccessLevel;
@@ -21,6 +21,8 @@ public class OrderItemDto {
     Long productId;
 
     String productName;
+
+    BigDecimal pricePerUnit;
 
     Integer count;
 

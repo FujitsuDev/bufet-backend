@@ -2,7 +2,7 @@ package ru.fujitsu.cafeteria.mapper;
 
 import org.mapstruct.Mapper;
 import ru.fujitsu.cafeteria.db.Cafeteria;
-import ru.fujitsu.cafeteria.dto.CafeteriaInfoDto;
+import ru.fujitsu.cafeteria.dto.share.CafeteriaShareDto;
 import ru.fujitsu.cafeteria.dto.cafeteria.CafeteriaScrollDto;
 
 import java.util.List;
@@ -13,5 +13,5 @@ public interface CafeteriaMapper {
 
     List<CafeteriaScrollDto> toScrollDtos(List<Cafeteria> entities);
 
-    CafeteriaInfoDto toInfoDto(Cafeteria cafeteria);
+    CafeteriaShareDto toInfoDto(Cafeteria cafeteria);
 }

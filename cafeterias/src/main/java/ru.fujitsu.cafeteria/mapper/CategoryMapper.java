@@ -2,7 +2,7 @@ package ru.fujitsu.cafeteria.mapper;
 
 import org.mapstruct.Mapper;
 import ru.fujitsu.cafeteria.db.Category;
-import ru.fujitsu.cafeteria.dto.CategoryInfoDto;
+import ru.fujitsu.cafeteria.dto.share.CategoryShareDto;
 import ru.fujitsu.cafeteria.dto.category.CategoryDto;
 
 import java.util.List;
@@ -13,5 +13,5 @@ public interface CategoryMapper {
 
     List<CategoryDto> toDtos(List<Category> entities);
 
-    CategoryInfoDto toInfoDto(Category entity);
+    CategoryShareDto toInfoDto(Category entity);
 }

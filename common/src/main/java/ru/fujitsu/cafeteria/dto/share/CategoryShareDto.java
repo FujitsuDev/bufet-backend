@@ -1,4 +1,4 @@
-package ru.fujitsu.cafeteria.dto;
+package ru.fujitsu.cafeteria.dto.share;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -10,12 +10,10 @@ import lombok.experimental.FieldDefaults;
 @Getter
 @Setter
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class ProductInfoDto {
+public class CategoryShareDto {
     Long id;
 
-    String name;
+    String title;
 
     String description;
-
-    CategoryInfoDto category;
 }

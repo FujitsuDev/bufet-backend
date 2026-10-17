@@ -1,4 +1,4 @@
-package ru.fujitsu.cafeteria.dto;
+package ru.fujitsu.cafeteria.dto.order.orderitem;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -6,14 +6,18 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 
+import java.math.BigDecimal;
+
 @NoArgsConstructor
 @Getter
 @Setter
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class CategoryInfoDto {
-    Long id;
+public class CreateOrderItemDto {
+    Long productId;
 
-    String title;
+    String productName;
 
-    String description;
+    BigDecimal pricePerUnit;
+
+    Integer count;
 }

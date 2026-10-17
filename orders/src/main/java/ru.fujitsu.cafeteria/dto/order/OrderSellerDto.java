@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
-import ru.fujitsu.cafeteria.dto.orderitem.OrderItemDto;
+import ru.fujitsu.cafeteria.dto.order.orderitem.OrderItemDto;
 import ru.fujitsu.cafeteria.enumiration.OrderStatus;
 
 import java.time.LocalDateTime;

@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.fujitsu.cafeteria.client.CafeteriaClient;
 import ru.fujitsu.cafeteria.db.Cafeteria;
 import ru.fujitsu.cafeteria.db.repository.CafeteriaRepository;
-import ru.fujitsu.cafeteria.dto.CafeteriaInfoDto;
+import ru.fujitsu.cafeteria.dto.share.CafeteriaShareDto;
 import ru.fujitsu.cafeteria.mapper.CafeteriaMapper;
 
 @Service
@@ -22,7 +22,7 @@ public class CafeteriaClientService implements CafeteriaClient {
     CafeteriaMapper mapper;
 
     @Override
-    public CafeteriaInfoDto getInfoBySellerId(Long sellerId) {
+    public CafeteriaShareDto getInfoBySellerId(Long sellerId) {
         Cafeteria cafeteria = repository.findBySellerId(sellerId)
                 .orElseThrow(EntityNotFoundException::new);
 
@@ -30,7 +30,7 @@ public class CafeteriaClientService implements CafeteriaClient {
     }
 
     @Override
-    public CafeteriaInfoDto getInfoById(Long id) {
+    public CafeteriaShareDto getInfoById(Long id) {
         return mapper.toInfoDto(
                 repository.findById(id).orElseThrow(EntityNotFoundException::new)
         );

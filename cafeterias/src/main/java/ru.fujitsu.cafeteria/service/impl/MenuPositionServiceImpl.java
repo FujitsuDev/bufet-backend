@@ -40,8 +40,8 @@ public class MenuPositionServiceImpl implements MenuPositionService {
     }
 
     @Override
-    public void update(Long menuPositionId, UpdateMenuPositionDto dto) {
-        MenuPosition menuPosition = repository.findById(menuPositionId)
+    public void update(Long menuPositionId, Long cafeteriaId, UpdateMenuPositionDto dto) {
+        MenuPosition menuPosition = repository.findByIdAndCafeteriaId(menuPositionId, cafeteriaId)
                 .orElseThrow(EntityNotFoundException::new);
 
         mapper.update(menuPosition, dto);
@@ -50,8 +50,8 @@ public class MenuPositionServiceImpl implements MenuPositionService {
     }
 
     @Override
-    public void delete(Long menuPositionId) {
-        repository.deleteById(menuPositionId);
+    public void delete(Long menuPositionId, Long cafeteriaId) {
+        repository.deleteByIdAndCafeteriaId(menuPositionId, cafeteriaId);
     }
 
     @Override
