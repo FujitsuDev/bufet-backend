@@ -1,4 +1,4 @@
-package ru.fujitsu.cafeteria.auth;
+package ru.fujitsu.cafeteria.security.auth;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -19,6 +19,8 @@ public class UserPrincipal implements AuthenticatedPrincipal {
 
     UUID keyCloakId;
 
+    Long cafeteriaId;
+
     String username;
 
     String email;
@@ -32,5 +34,9 @@ public class UserPrincipal implements AuthenticatedPrincipal {
     @Override
     public String getName() {
         return keyCloakId.toString();
+    }
+
+    public String getFullName() {
+        return String.join(" ", firstName, lastName);
     }
 }

@@ -1,4 +1,4 @@
-package ru.fujitsu.cafeteria.service;
+package ru.fujitsu.cafeteria.service.client;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AccessLevel;
@@ -27,5 +27,12 @@ public class CafeteriaClientService implements CafeteriaClient {
                 .orElseThrow(EntityNotFoundException::new);
 
         return mapper.toInfoDto(cafeteria);
+    }
+
+    @Override
+    public CafeteriaInfoDto getInfoById(Long id) {
+        return mapper.toInfoDto(
+                repository.findById(id).orElseThrow(EntityNotFoundException::new)
+        );
     }
 }

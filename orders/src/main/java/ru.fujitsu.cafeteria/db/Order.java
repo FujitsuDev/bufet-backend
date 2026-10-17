@@ -1,12 +1,12 @@
 package ru.fujitsu.cafeteria.db;
 
-import lombok.experimental.FieldNameConstants;
-import ru.fujitsu.cafeteria.enumiration.OrderStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.FieldNameConstants;
+import ru.fujitsu.cafeteria.enumiration.OrderStatus;
+import ru.fujitsu.cafeteria.exception.InvalidOrderStatusUpdateException;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,4 +57,20 @@ public class Order {
             fetch = FetchType.LAZY
     )
     List<OrderItem> items = new ArrayList<>();
+
+    public void updateStatus(OrderStatus newStatus) {
+        if(!OrderStatus.statusMap.get(status).contains(newStatus)) {
+            throw new InvalidOrderStatusUpdateException(
+                    String.format("Невозможно изменить статус заказа с %s на %s",
+                            status,
+                            OrderStatus.CANCELLED
+                    )
+            );
+        }
+        status = newStatus;
+    }
+
+    public void setItems(List<OrderItem> newItemsList) {
+
+    }
 }

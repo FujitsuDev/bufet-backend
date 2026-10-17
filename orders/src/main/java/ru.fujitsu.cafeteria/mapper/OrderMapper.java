@@ -1,9 +1,12 @@
 package ru.fujitsu.cafeteria.mapper;
 
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.db.Order;
-import ru.fujitsu.cafeteria.dto.OrderClientDto;
-import ru.fujitsu.cafeteria.dto.OrderSellerDto;
+import ru.fujitsu.cafeteria.dto.order.CreateOrderDto;
+import ru.fujitsu.cafeteria.dto.order.OrderClientDto;
+import ru.fujitsu.cafeteria.dto.order.OrderSellerDto;
 
 import java.util.List;
 
@@ -16,4 +19,14 @@ public interface OrderMapper {
     OrderSellerDto toSellerDto(Order entity);
 
     List<OrderSellerDto> toSellerDtos(List<Order> entities);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "cafeteriaId", source = "dto.cafeteriaId")
+    @Mapping(target = "cafeteriaAddress", source = "dto.cafeteriaAddress")
+    @Mapping(target = "clientId", source = "clientPrincipal.userId")
+    @Mapping(target = "clientName", source = "clientPrincipal.fullName")
+    @Mapping(target = "pickupTime", ignore = true)
+    @Mapping(target = "status", constant = "NOT_PAID")
+    @Mapping(target = "items", ignore = true)
+    Order create(CreateOrderDto dto, UserPrincipal clientPrincipal);
 }

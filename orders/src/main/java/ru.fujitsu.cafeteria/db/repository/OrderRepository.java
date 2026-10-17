@@ -5,4 +5,5 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import ru.fujitsu.cafeteria.db.Order;
 
 public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecificationExecutor<Order> {
+    boolean existsByIdAndClientId(Long id, Long userId);
 }

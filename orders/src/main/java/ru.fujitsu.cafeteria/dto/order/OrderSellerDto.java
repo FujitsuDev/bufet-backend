@@ -1,4 +1,4 @@
-package ru.fujitsu.cafeteria.dto;
+package ru.fujitsu.cafeteria.dto.order;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -15,16 +15,14 @@ import java.util.List;
 @Getter
 @Setter
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class OrderClientDto {
+public class OrderSellerDto {
     Long id;
 
-    Long cafeteriaId;
-
-    String cafeteriaAddress;
-
-    LocalDateTime pickupTime;
+    String clientName;
 
     OrderStatus status;
+
+    LocalDateTime pickupTime;
 
     List<OrderItemDto> items;
 }

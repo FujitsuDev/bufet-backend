@@ -1,9 +1,9 @@
 package ru.fujitsu.cafeteria.db;
 
-import ru.fujitsu.cafeteria.enumiration.Role;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+import ru.fujitsu.cafeteria.enumiration.Role;
 
 import java.util.UUID;
 

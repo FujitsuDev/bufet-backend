@@ -15,14 +15,15 @@ public enum OrderStatus {
     ACCEPTED("Принят"),
     IN_PROGRESS("Готовится"),
     READY("Готов"),
-    DONE("Завершён");
+    DONE("Завершён"),
+    CANCELLED("Отменён");
 
     private final String translate;
 
     public static final Map<OrderStatus, EnumSet<OrderStatus>> statusMap = Map.of(
             NOT_PAID, EnumSet.of(PAID),
-            PAID, EnumSet.of(ACCEPTED),
-            IN_PROGRESS, EnumSet.of(READY),
-            READY, EnumSet.of(DONE)
+            PAID, EnumSet.of(ACCEPTED, CANCELLED),
+            IN_PROGRESS, EnumSet.of(READY, CANCELLED),
+            READY, EnumSet.of(DONE, CANCELLED)
     );
 }

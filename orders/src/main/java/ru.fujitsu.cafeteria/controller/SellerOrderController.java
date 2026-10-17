@@ -6,13 +6,10 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import ru.fujitsu.cafeteria.auth.UserPrincipal;
-import ru.fujitsu.cafeteria.dto.OrderSellerDto;
+import org.springframework.web.bind.annotation.*;
+import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.dto.filter.OrderFilter;
+import ru.fujitsu.cafeteria.dto.order.OrderSellerDto;
 import ru.fujitsu.cafeteria.mapper.OrderMapper;
 import ru.fujitsu.cafeteria.service.OrderService;
 
@@ -35,4 +32,18 @@ public class SellerOrderController {
                 .map(mapper::toSellerDto);
     }
 
+    @PostMapping("{id}")
+    public void cancel(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        service.cancelBySeller(id, principal);
+    }
+
+    public void handOver(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        service.handOver(id, principal);
+    }
 }

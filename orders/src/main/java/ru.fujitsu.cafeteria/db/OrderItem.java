@@ -8,7 +8,7 @@ import lombok.experimental.FieldNameConstants;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "order-items")
+@Table(name = "order_items")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @AllArgsConstructor
 @NoArgsConstructor
@@ -20,11 +20,11 @@ public class OrderItem {
     @Id
     @GeneratedValue(
             strategy = GenerationType.SEQUENCE,
-            generator = "order-id-gen"
+            generator = "order-item-id-gen"
     )
     @SequenceGenerator(
-            name = "order-id-gen",
-            sequenceName = "order-id-seq",
+            name = "order-item-id-gen",
+            sequenceName = "order-item-id-seq",
             allocationSize = 10
     )
     Long id;
@@ -39,7 +39,35 @@ public class OrderItem {
     @Column(nullable = false)
     String productName;
 
+    @Column(nullable = false)
+    BigDecimal pricePerUnit;
+
+    @Column(nullable = false)
     Integer count;
 
-    BigDecimal totalPrice;
+    @Column(nullable = false)
+    @Setter(AccessLevel.NONE)
+    BigDecimal totalPrice = BigDecimal.ZERO;
+
+    public void setPricePerUnit(BigDecimal pricePerUnit) {
+        this.pricePerUnit = pricePerUnit;
+        if (canCalculateTotalPrice()) {
+            calculateTotalPrice();
+        }
+    }
+
+    public void setCount(Integer count) {
+        this.count = count;
+        if (canCalculateTotalPrice()) {
+            calculateTotalPrice();
+        }
+    }
+
+    private void calculateTotalPrice() {
+        this.totalPrice = pricePerUnit.multiply(BigDecimal.valueOf(count));
+    }
+
+    private boolean canCalculateTotalPrice() {
+        return pricePerUnit != null && count != null;
+    }
 }
