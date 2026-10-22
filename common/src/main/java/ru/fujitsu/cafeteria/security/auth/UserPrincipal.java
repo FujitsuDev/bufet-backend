@@ -15,9 +15,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 public class UserPrincipal implements AuthenticatedPrincipal {
-    Long userId;
-
-    UUID keyCloakId;
+    UUID id;
 
     Long cafeteriaId;
 
@@ -33,7 +31,7 @@ public class UserPrincipal implements AuthenticatedPrincipal {
 
     @Override
     public String getName() {
-        return keyCloakId.toString();
+        return id.toString();
     }
 
     public String getFullName() {

@@ -6,6 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 
+import java.util.UUID;
+
 @NoArgsConstructor
 @Getter
 @Setter
@@ -13,7 +15,7 @@ import lombok.experimental.FieldDefaults;
 public class CafeteriaShareDto {
     Long id;
 
-    Long sellerId;
+    UUID sellerId;
 
     String title;
 

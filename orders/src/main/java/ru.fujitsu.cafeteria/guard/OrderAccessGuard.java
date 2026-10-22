@@ -7,6 +7,8 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Component;
 import ru.fujitsu.cafeteria.db.repository.OrderRepository;
 
+import java.util.UUID;
+
 @Component
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -14,7 +16,7 @@ public class OrderAccessGuard {
 
     OrderRepository repository;
 
-    public void checkOwnership(Long clientId, Long orderId) {
+    public void checkOwnership(Long orderId, UUID clientId) {
         if (!repository.existsByIdAndClientId(orderId, clientId)) {
             throw new EntityNotFoundException();
         }

@@ -8,12 +8,14 @@ import ru.fujitsu.cafeteria.db.Order;
 import ru.fujitsu.cafeteria.dto.filter.OrderFilter;
 import ru.fujitsu.cafeteria.dto.order.CreateOrderDto;
 
+import java.util.UUID;
+
 public interface OrderService {
-    Page<Order> getWithPaginationByClient(Pageable pageable, OrderFilter filter, Long clientId);
+    Page<Order> getWithPaginationByClient(Pageable pageable, OrderFilter filter, UUID clientId);
 
-    Page<Order> getWithPaginationBySeller(Pageable pageable, OrderFilter filter, Long sellerId);
+    Page<Order> getWithPaginationBySeller(Pageable pageable, OrderFilter filter, UUID sellerId);
 
-    Page<Order> getWithPagination(Pageable pageable, OrderFilter filter, Long clientId, Long sellerId);
+    Page<Order> getWithPagination(Pageable pageable, OrderFilter filter, UUID clientId, Long sellerId);
 
     Order create(CreateOrderDto dto, UserPrincipal principal);
 

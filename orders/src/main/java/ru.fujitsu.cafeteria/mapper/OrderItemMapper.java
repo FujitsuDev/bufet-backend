@@ -1,5 +1,6 @@
 package ru.fujitsu.cafeteria.mapper;
 
+import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import ru.fujitsu.cafeteria.db.Order;
@@ -12,8 +13,8 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface OrderItemMapper {
     @Mapping(target = "orderId", source = "order.id")
-    @Mapping(target = "productId", source = "product.id")
-    OrderItemDto toDto(OrderItemDto dto);
+    @Mapping(target = "productId", source = "productId")
+    OrderItemDto toDto(OrderItem entity);
 
     List<OrderItemDto> toDtos(List<OrderItem> entities);
 
@@ -25,7 +26,7 @@ public interface OrderItemMapper {
     @Mapping(target = "count", source = "dto.count")
     OrderItem create(CreateOrderItemDto dto, Order order);
 
-    List<OrderItem> create(List<CreateOrderItemDto> dtos, Order order);
+    List<OrderItem> create(List<CreateOrderItemDto> dtos, @Context Order order);
 
     @Mapping(target = "order", ignore = true)
     OrderItem toEntity(OrderItemDto dto);

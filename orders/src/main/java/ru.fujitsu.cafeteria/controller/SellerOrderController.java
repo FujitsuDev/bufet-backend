@@ -28,7 +28,7 @@ public class SellerOrderController {
             @RequestParam OrderFilter filter,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
-        return service.getWithPaginationBySeller(pageable, filter, principal.getUserId())
+        return service.getWithPaginationBySeller(pageable, filter, principal.getId())
                 .map(mapper::toSellerDto);
     }
 

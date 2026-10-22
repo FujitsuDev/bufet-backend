@@ -29,7 +29,7 @@ public class JwtAuthenticationConverter implements Converter<Jwt, AbstractAuthen
 
     @Override
     public AbstractAuthenticationToken convert(Jwt source) {
-        UUID keyCloakId = UUID.fromString(Objects.requireNonNull(source.getSubject()));
+        UUID id = UUID.fromString(Objects.requireNonNull(source.getSubject()));
         String username = source.getClaimAsString("preferred_username");
         String firstName = source.getClaimAsString("given_name");
         String lastName = source.getClaimAsString("family_name");
@@ -39,10 +39,10 @@ public class JwtAuthenticationConverter implements Converter<Jwt, AbstractAuthen
                 .map(Long::valueOf)
                 .orElse(null);
 
-        User user = userService.findByKeycloakId(keyCloakId)
+        User user = userService.findById(id)
                 .orElseGet(() -> userService.create(
                         UserCreateDto.builder()
-                                .keycloakId(keyCloakId)
+                                .id(id)
                                 .email(email)
                                 .firstName(firstName)
                                 .lastName(lastName)
@@ -53,8 +53,7 @@ public class JwtAuthenticationConverter implements Converter<Jwt, AbstractAuthen
                 );
 
         UserPrincipal principal = UserPrincipal.builder()
-                .userId(user.getId())
-                .keyCloakId(keyCloakId)
+                .id(id)
                 .cafeteriaId(cafeteriaId)
                 .username(username)
                 .firstName(firstName)

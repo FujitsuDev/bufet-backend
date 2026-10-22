@@ -30,7 +30,7 @@ public class ClientOrderController {
             @RequestParam OrderFilter filter,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
-        return service.getWithPaginationByClient(pageable, filter, principal.getUserId())
+        return service.getWithPaginationByClient(pageable, filter, principal.getId())
                 .map(mapper::toClientDto);
     }
 

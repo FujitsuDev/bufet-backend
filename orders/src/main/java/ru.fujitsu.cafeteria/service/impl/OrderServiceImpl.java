@@ -27,6 +27,7 @@ import ru.fujitsu.cafeteria.service.OrderService;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @Transactional
@@ -42,19 +43,19 @@ public class OrderServiceImpl implements OrderService {
     OrderAccessGuard accessGuard;
 
     @Override
-    public Page<Order> getWithPaginationBySeller(Pageable pageable, OrderFilter filter, Long sellerId) {
+    public Page<Order> getWithPaginationBySeller(Pageable pageable, OrderFilter filter, UUID sellerId) {
         CafeteriaShareDto cafeteriaInfo = cafeteriaClient.getInfoBySellerId(sellerId);
 
         return getWithPagination(pageable, filter, null, cafeteriaInfo.getId());
     }
 
     @Override
-    public Page<Order> getWithPaginationByClient(Pageable pageable, OrderFilter filter, Long clientId) {
+    public Page<Order> getWithPaginationByClient(Pageable pageable, OrderFilter filter, UUID clientId) {
         return getWithPagination(pageable, filter, clientId, null);
     }
 
     @Override
-    public Page<Order> getWithPagination(Pageable pageable, OrderFilter filter, Long clientId, Long cafeteriaId) {
+    public Page<Order> getWithPagination(Pageable pageable, OrderFilter filter, UUID clientId, Long cafeteriaId) {
         return repository.findAll(OrderSpecification.formSpecification(filter, clientId, cafeteriaId), pageable);
     }
 
@@ -71,7 +72,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public void cancelByClient(Long id, UserPrincipal principal) {
-        accessGuard.checkOwnership(principal.getUserId(), id);
+        accessGuard.checkOwnership(id, principal.getId());
 
         cancelById(id);
     }
@@ -115,7 +116,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public void update(Long id, UpdateOrderDto dto, UserPrincipal principal) {
-        accessGuard.checkOwnership(principal.getUserId(), id);
+        accessGuard.checkOwnership(id, principal.getId());
 
         Order order = findById(id);
         if (!OrderStatus.updatableStatuses.contains(order.getStatus())) {

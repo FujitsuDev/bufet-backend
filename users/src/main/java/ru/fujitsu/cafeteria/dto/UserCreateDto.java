@@ -13,7 +13,7 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Builder
 public class UserCreateDto {
-    UUID keycloakId;
+    UUID id;
 
     String username;
 

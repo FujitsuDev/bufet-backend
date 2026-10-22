@@ -23,7 +23,7 @@ public interface OrderMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "cafeteriaId", source = "dto.cafeteriaId")
     @Mapping(target = "cafeteriaAddress", source = "dto.cafeteriaAddress")
-    @Mapping(target = "clientId", source = "clientPrincipal.userId")
+    @Mapping(target = "clientId", source = "clientPrincipal.id")
     @Mapping(target = "clientName", source = "clientPrincipal.fullName")
     @Mapping(target = "pickupTime", ignore = true)
     @Mapping(target = "status", constant = "NOT_PAID")

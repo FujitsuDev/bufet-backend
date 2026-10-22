@@ -2,8 +2,10 @@ package ru.fujitsu.cafeteria.client;
 
 import ru.fujitsu.cafeteria.dto.share.CafeteriaShareDto;
 
+import java.util.UUID;
+
 public interface CafeteriaClient {
-    CafeteriaShareDto getInfoBySellerId(Long sellerId);
+    CafeteriaShareDto getInfoBySellerId(UUID sellerId);
 
     CafeteriaShareDto getInfoById(Long id);
 }

@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Entity
@@ -43,7 +44,7 @@ public class Order {
     String cafeteriaAddress;
 
     @Column(nullable = false)
-    Long clientId;
+    UUID clientId;
 
     @Column(nullable = false)
     String clientName;

@@ -19,5 +19,5 @@ public class CreateMenuPositionDto {
 
     Integer availableCount;
 
-    BigDecimal price;
+    BigDecimal pricePerUnit;
 }

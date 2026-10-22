@@ -12,11 +12,12 @@ import ru.fujitsu.cafeteria.util.QueryUtils;
 import java.time.LocalDateTime;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.UUID;
 
 @UtilityClass
 public class OrderSpecification {
 
-    public static Specification<Order> formSpecification(OrderFilter filter, Long clientId, Long cafeteriaId) {
+    public static Specification<Order> formSpecification(OrderFilter filter, UUID clientId, Long cafeteriaId) {
         return ((root, query, criteriaBuilder) -> {
             if (query.getResultType() == null || !query.getResultType().equals(Order.class)) {
                 return criteriaBuilder.conjunction();
@@ -40,7 +41,7 @@ public class OrderSpecification {
             CriteriaQuery<?> query,
             CriteriaBuilder criteriaBuilder,
             OrderFilter filter,
-            Long clientId,
+            UUID clientId,
             Long cafeteriaId
     ) {
         List<Predicate> predicates = new LinkedList<>();
@@ -117,7 +118,7 @@ public class OrderSpecification {
             Root<Order> root,
             CriteriaQuery<?> query,
             CriteriaBuilder criteriaBuilder,
-            Long clientId,
+            UUID clientId,
             List<Predicate> predicates
     ) {
         if (clientId != null) {

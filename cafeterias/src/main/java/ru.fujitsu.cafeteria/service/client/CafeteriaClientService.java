@@ -12,6 +12,8 @@ import ru.fujitsu.cafeteria.db.repository.CafeteriaRepository;
 import ru.fujitsu.cafeteria.dto.share.CafeteriaShareDto;
 import ru.fujitsu.cafeteria.mapper.CafeteriaMapper;
 
+import java.util.UUID;
+
 @Service
 @Transactional
 @RequiredArgsConstructor
@@ -22,7 +24,7 @@ public class CafeteriaClientService implements CafeteriaClient {
     CafeteriaMapper mapper;
 
     @Override
-    public CafeteriaShareDto getInfoBySellerId(Long sellerId) {
+    public CafeteriaShareDto getInfoBySellerId(UUID sellerId) {
         Cafeteria cafeteria = repository.findBySellerId(sellerId)
                 .orElseThrow(EntityNotFoundException::new);
 

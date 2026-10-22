@@ -17,19 +17,7 @@ import java.util.UUID;
 public class User {
 
     @Id
-    @GeneratedValue(
-            strategy = GenerationType.SEQUENCE,
-            generator = "user-id-gen"
-    )
-    @SequenceGenerator(
-            name = "user-id-gen",
-            sequenceName = "user-id-seq",
-            allocationSize = 1
-    )
-    Long id;
-
-    @Column(nullable = false, unique = true)
-    UUID keycloakId;
+    UUID id;
 
     @Column(nullable = false, unique = true)
     String username;

@@ -24,8 +24,8 @@ public class UserServiceImpl implements UserService {
     UserMapper mapper;
 
     @Override
-    public Optional<User> findByKeycloakId(UUID keycloakId) {
-        return repository.findByKeycloakId(keycloakId);
+    public Optional<User> findById(UUID id) {
+        return repository.findById(id);
     }
 
     @Override

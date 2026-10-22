@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.fujitsu.cafeteria.db.Cafeteria;
 
 import java.util.Optional;
+import java.util.UUID;
 
 public interface CafeteriaRepository extends JpaRepository<Cafeteria, Long> {
 
@@ -16,5 +17,5 @@ public interface CafeteriaRepository extends JpaRepository<Cafeteria, Long> {
     @Query("UPDATE Cafeteria c SET c.isActive = :newActiveState WHERE c.id = :id")
     void updateIsActiveById(@Param("id") Long id, @Param("newActiveState") boolean newIsActive);
 
-    Optional<Cafeteria> findBySellerId(Long sellerId);
+    Optional<Cafeteria> findBySellerId(UUID sellerId);
 }

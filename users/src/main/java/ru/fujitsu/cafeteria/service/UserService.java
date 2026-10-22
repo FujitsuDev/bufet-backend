@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface UserService {
-    Optional<User> findByKeycloakId(UUID keycloakId);
+    Optional<User> findById(UUID id);
 
     User create(UserCreateDto dto);
 }

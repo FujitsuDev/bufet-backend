@@ -7,6 +7,7 @@ import lombok.experimental.FieldNameConstants;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "cafeterias")
@@ -39,7 +40,7 @@ public class Cafeteria {
     List<MenuPosition> menuPositions = new ArrayList<>();
 
     @Column(nullable = false)
-    Long sellerId;
+    UUID sellerId;
 
     String title;
 
