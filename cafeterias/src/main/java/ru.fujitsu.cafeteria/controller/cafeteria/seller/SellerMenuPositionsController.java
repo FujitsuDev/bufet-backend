@@ -1,5 +1,7 @@
 package ru.fujitsu.cafeteria.controller.cafeteria.seller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -11,6 +13,9 @@ import ru.fujitsu.cafeteria.mapper.MenuPositionMapper;
 import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.service.MenuPositionService;
 
+@Tag(
+        name = "API Продавцов"
+)
 @RestController
 @RequestMapping("seller/my-cafeteria/menu-positions")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -20,6 +25,9 @@ public class SellerMenuPositionsController {
     MenuPositionService service;
     MenuPositionMapper mapper;
 
+    @Operation(
+            summary = "Создание позиции меню"
+    )
     @PostMapping
     public void create(
             @RequestBody CreateMenuPositionDto dto,
@@ -28,6 +36,9 @@ public class SellerMenuPositionsController {
         service.create(principal.getCafeteriaId(), dto);
     }
 
+    @Operation(
+            summary = "Обновление позиции меню"
+    )
     @PutMapping("{id}")
     public void update(
             @PathVariable Long id,
@@ -37,6 +48,9 @@ public class SellerMenuPositionsController {
         service.update(id, principal.getCafeteriaId(), dto);
     }
 
+    @Operation(
+            summary = "Удаление позиции меню"
+    )
     @DeleteMapping("{id}")
     public void delete(
             @PathVariable Long id,

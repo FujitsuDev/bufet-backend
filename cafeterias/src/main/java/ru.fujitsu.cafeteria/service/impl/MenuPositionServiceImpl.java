@@ -24,7 +24,7 @@ import ru.fujitsu.cafeteria.service.MenuPositionService;
 @Service
 @Transactional
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class MenuPositionServiceImpl implements MenuPositionService {
 
     CafeteriaRepository cafeteriaRepository;

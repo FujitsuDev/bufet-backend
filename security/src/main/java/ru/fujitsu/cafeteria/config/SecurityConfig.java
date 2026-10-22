@@ -20,14 +20,15 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**", "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
-                        .requestMatchers("/admin/**").hasAnyAuthority(Role.SELLER.name(), Role.ADMIN.name())
-                        .requestMatchers("/seller/**").hasAnyAuthority(Role.SELLER.name())
-                        .anyRequest().authenticated()
-                )
-                .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter))
+//                        .requestMatchers("/auth/**", "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
+//                        .requestMatchers("/admin/**").hasAnyAuthority(Role.SELLER.name(), Role.ADMIN.name())
+//                        .requestMatchers("/seller/**").hasAnyAuthority(Role.SELLER.name())
+//                        .anyRequest().authenticated()
+                                .anyRequest().permitAll()
                 );
+//                .oauth2ResourceServer(oauth2 -> oauth2
+//                        .jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter))
+//                );
 
             return http.build();
     }

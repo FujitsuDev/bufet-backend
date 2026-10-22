@@ -1,5 +1,7 @@
 package ru.fujitsu.cafeteria.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -15,6 +17,9 @@ import ru.fujitsu.cafeteria.dto.order.OrderClientDto;
 import ru.fujitsu.cafeteria.mapper.OrderMapper;
 import ru.fujitsu.cafeteria.service.OrderService;
 
+@Tag(
+        name = "API Покупателей"
+)
 @RestController
 @RequestMapping("client/my-orders")
 @RequiredArgsConstructor
@@ -24,6 +29,9 @@ public class ClientOrderController {
     OrderService service;
     OrderMapper mapper;
 
+    @Operation(
+            summary = "Получение заказов покупателя"
+    )
     @GetMapping
     public Page<OrderClientDto> getMyOrders(
             @RequestParam Pageable pageable,
@@ -34,6 +42,9 @@ public class ClientOrderController {
                 .map(mapper::toClientDto);
     }
 
+    @Operation(
+            summary = "Создание заказа"
+    )
     @PostMapping
     public OrderClientDto create(
             @RequestBody CreateOrderDto dto,
@@ -42,6 +53,9 @@ public class ClientOrderController {
         return mapper.toClientDto(service.create(dto, principal));
     }
 
+    @Operation(
+            summary = "Обновление заказа покупателя"
+    )
     @PutMapping("{id}")
     public void update(
             @PathVariable Long id,
@@ -51,6 +65,9 @@ public class ClientOrderController {
         service.update(id, dto, principal);
     }
 
+    @Operation(
+            summary = "Отмена заказа покупателя"
+    )
     @PostMapping("{id}/cancel")
     public void cancel(
             @PathVariable Long id,

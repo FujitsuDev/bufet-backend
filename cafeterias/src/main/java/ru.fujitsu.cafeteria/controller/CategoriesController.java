@@ -1,5 +1,7 @@
 package ru.fujitsu.cafeteria.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -12,6 +14,9 @@ import ru.fujitsu.cafeteria.service.CategoryService;
 
 import java.util.List;
 
+@Tag(
+        name = "Публичное API"
+)
 @RestController
 @RequestMapping("categories")
 @RequiredArgsConstructor
@@ -22,6 +27,9 @@ public class CategoriesController {
 
     CategoryMapper mapper;
 
+    @Operation(
+            summary = "Получить все категории"
+    )
     @GetMapping
     public List<CategoryDto> getAll() {
         return mapper.toDtos(service.findAll());

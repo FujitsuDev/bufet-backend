@@ -1,5 +1,7 @@
 package ru.fujitsu.cafeteria.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -13,6 +15,9 @@ import ru.fujitsu.cafeteria.dto.order.OrderSellerDto;
 import ru.fujitsu.cafeteria.mapper.OrderMapper;
 import ru.fujitsu.cafeteria.service.OrderService;
 
+@Tag(
+        name = "API Продавцов"
+)
 @RestController
 @RequestMapping("seller/my-cafeteria/orders")
 @RequiredArgsConstructor
@@ -22,6 +27,9 @@ public class SellerOrderController {
     OrderService service;
     OrderMapper mapper;
 
+    @Operation(
+            summary = "Получение заказов буфета продавца"
+    )
     @GetMapping
     public Page<OrderSellerDto> getMyCafeteriaOrders(
             @RequestParam Pageable pageable,
@@ -32,6 +40,9 @@ public class SellerOrderController {
                 .map(mapper::toSellerDto);
     }
 
+    @Operation(
+            summary = "Принять заказ"
+    )
     @PatchMapping("{id}/accept")
     public void accept(
             @PathVariable Long id,
@@ -40,6 +51,9 @@ public class SellerOrderController {
         service.accept(id, principal);
     }
 
+    @Operation(
+            summary = "Сообшить о готовности заказа"
+    )
     @PatchMapping("{id}/ready")
     public void ready(
             @PathVariable Long id,
@@ -48,6 +62,9 @@ public class SellerOrderController {
         service.ready(id, principal);
     }
 
+    @Operation(
+            summary = "Отклонить заказ продавцу"
+    )
     @PatchMapping("{id}/cancel")
     public void cancel(
             @PathVariable Long id,
@@ -56,6 +73,9 @@ public class SellerOrderController {
         service.cancelBySeller(id, principal);
     }
 
+    @Operation(
+            summary = "Выдать заказ"
+    )
     @PatchMapping("{id}/hand-over")
     public void handOver(
             @PathVariable Long id,
