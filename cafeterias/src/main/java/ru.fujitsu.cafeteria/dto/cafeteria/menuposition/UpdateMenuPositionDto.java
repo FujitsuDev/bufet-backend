@@ -15,5 +15,5 @@ import java.math.BigDecimal;
 public class UpdateMenuPositionDto {
     Integer availableCount;
 
-    BigDecimal price;
+    BigDecimal pricePerUnit;
 }
