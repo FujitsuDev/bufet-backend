@@ -47,5 +47,5 @@ public class MenuPosition {
 
     Integer availableCount;
 
-    BigDecimal price;
+    BigDecimal pricePerUnit;
 }

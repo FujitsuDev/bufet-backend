@@ -20,7 +20,7 @@ public class OrderAccessGuard {
         }
     }
 
-    public void checkOrderCafeteria(Long cafeteriaId, Long orderId) {
+    public void checkOrderCafeteria(Long orderId, Long cafeteriaId) {
         if (!repository.existsByIdAndCafeteriaId(orderId, cafeteriaId)) {
             throw new EntityNotFoundException();
         }

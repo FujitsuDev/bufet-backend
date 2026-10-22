@@ -20,5 +20,5 @@ public class MenuPositionCardDto {
 
     Integer availableCount;
 
-    BigDecimal price;
+    BigDecimal pricePerUnit;
 }

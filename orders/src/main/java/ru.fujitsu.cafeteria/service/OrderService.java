@@ -28,4 +28,8 @@ public interface OrderService {
     void cancelBySeller(Long id, UserPrincipal principal);
 
     void update(Long id, UpdateOrderDto dto, UserPrincipal principal);
+
+    void accept(Long id, UserPrincipal principal);
+
+    void ready(Long id, UserPrincipal principal);
 }

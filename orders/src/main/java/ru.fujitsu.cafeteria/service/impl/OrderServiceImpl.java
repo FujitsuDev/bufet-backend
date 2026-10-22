@@ -128,4 +128,26 @@ public class OrderServiceImpl implements OrderService {
 
         repository.save(order);
     }
+
+    @Override
+    public void accept(Long id, UserPrincipal principal) {
+        accessGuard.checkOrderCafeteria(id, principal.getCafeteriaId());
+
+        Order order = findById(id);
+
+        order.updateStatus(OrderStatus.ACCEPTED);
+
+        repository.save(order);
+    }
+
+    @Override
+    public void ready(Long id, UserPrincipal principal) {
+        accessGuard.checkOrderCafeteria(id, principal.getCafeteriaId());
+
+        Order order = findById(id);
+
+        order.updateStatus(OrderStatus.READY);
+
+        repository.save(order);
+    }
 }

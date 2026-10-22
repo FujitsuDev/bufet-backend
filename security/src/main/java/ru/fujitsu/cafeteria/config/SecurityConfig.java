@@ -7,6 +7,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import ru.fujitsu.cafeteria.enumiration.Role;
 import ru.fujitsu.cafeteria.security.converter.JwtAuthenticationConverter;
 
 @Configuration
@@ -14,18 +15,18 @@ import ru.fujitsu.cafeteria.security.converter.JwtAuthenticationConverter;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationConverter authenticationConverter) throws Exception {
             http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**", "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
-                        .requestMatchers("/admin/**").hasAnyAuthority("ADMIN")
-                        .requestMatchers("/seller/**").hasAnyAuthority("SELLER")
+                        .requestMatchers("/admin/**").hasAnyAuthority(Role.SELLER.name(), Role.ADMIN.name())
+                        .requestMatchers("/seller/**").hasAnyAuthority(Role.SELLER.name())
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(new JwtAuthenticationConverter()))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter))
                 );
 
             return http.build();

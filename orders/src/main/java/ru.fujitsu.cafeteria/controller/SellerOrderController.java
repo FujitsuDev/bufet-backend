@@ -32,7 +32,23 @@ public class SellerOrderController {
                 .map(mapper::toSellerDto);
     }
 
-    @PostMapping("{id}")
+    @PatchMapping("{id}/accept")
+    public void accept(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        service.accept(id, principal);
+    }
+
+    @PatchMapping("{id}/ready")
+    public void ready(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        service.ready(id, principal);
+    }
+
+    @PatchMapping("{id}/cancel")
     public void cancel(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal principal
@@ -40,6 +56,7 @@ public class SellerOrderController {
         service.cancelBySeller(id, principal);
     }
 
+    @PatchMapping("{id}/hand-over")
     public void handOver(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal principal

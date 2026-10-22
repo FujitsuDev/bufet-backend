@@ -20,6 +20,6 @@ public interface MenuPositionMapper {
     @Mapping(target = "product", source = "product")
     @Mapping(target = "cafeteria", source = "cafeteria")
     @Mapping(target = "availableCount", source = "dto.availableCount")
-    @Mapping(target = "price", source = "dto.price")
+    @Mapping(target = "pricePerUnit", source = "dto.pricePerUnit")
     MenuPosition create(Cafeteria cafeteria, Product product, CreateMenuPositionDto dto);
 }
