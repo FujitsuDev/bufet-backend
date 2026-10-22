@@ -39,7 +39,6 @@ public class Cafeteria {
     )
     List<MenuPosition> menuPositions = new ArrayList<>();
 
-    @Column(nullable = false)
     UUID sellerId;
 
     String title;
