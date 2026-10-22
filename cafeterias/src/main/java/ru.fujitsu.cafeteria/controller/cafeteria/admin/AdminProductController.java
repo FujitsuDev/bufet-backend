@@ -8,8 +8,6 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
-import ru.fujitsu.cafeteria.dto.category.CreateCategoryDto;
-import ru.fujitsu.cafeteria.dto.category.UpdateCategoryDto;
 import ru.fujitsu.cafeteria.dto.product.CreateProductDto;
 import ru.fujitsu.cafeteria.dto.product.ProductFilter;
 import ru.fujitsu.cafeteria.dto.product.ProductListDto;

@@ -2,11 +2,11 @@ package ru.fujitsu.cafeteria.service;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import ru.fujitsu.cafeteria.dto.order.UpdateOrderDto;
-import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.db.Order;
 import ru.fujitsu.cafeteria.dto.filter.OrderFilter;
 import ru.fujitsu.cafeteria.dto.order.CreateOrderDto;
+import ru.fujitsu.cafeteria.dto.order.UpdateOrderDto;
+import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 
 import java.util.UUID;
 

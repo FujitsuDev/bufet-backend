@@ -2,8 +2,8 @@ package ru.fujitsu.cafeteria.mapper;
 
 import org.mapstruct.Mapper;
 import ru.fujitsu.cafeteria.db.Cafeteria;
-import ru.fujitsu.cafeteria.dto.share.CafeteriaShareDto;
 import ru.fujitsu.cafeteria.dto.cafeteria.CafeteriaScrollDto;
+import ru.fujitsu.cafeteria.dto.share.CafeteriaShareDto;
 
 import java.util.List;
 

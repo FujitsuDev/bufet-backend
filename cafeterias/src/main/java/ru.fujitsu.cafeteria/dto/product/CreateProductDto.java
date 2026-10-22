@@ -5,7 +5,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
-import ru.fujitsu.cafeteria.db.Category;
 
 @NoArgsConstructor
 @Getter

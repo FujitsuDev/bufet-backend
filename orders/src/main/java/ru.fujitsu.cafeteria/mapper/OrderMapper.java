@@ -2,11 +2,11 @@ package ru.fujitsu.cafeteria.mapper;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.db.Order;
 import ru.fujitsu.cafeteria.dto.order.CreateOrderDto;
 import ru.fujitsu.cafeteria.dto.order.OrderClientDto;
 import ru.fujitsu.cafeteria.dto.order.OrderSellerDto;
+import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 
 import java.util.List;
 
