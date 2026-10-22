@@ -26,7 +26,7 @@ public class Cafeteria {
     )
     @SequenceGenerator(
             name = "cafeteria-id-gen",
-            sequenceName = "cafeteria-id-seq",
+            sequenceName = "cafeteria_id_seq",
             allocationSize = 1
     )
     Long id;

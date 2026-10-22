@@ -22,7 +22,7 @@ public class Product {
     )
     @SequenceGenerator(
             name = "product-id-gen",
-            sequenceName = "product-id-seq",
+            sequenceName = "product_id_seq",
             allocationSize = 1
     )
     Long id;
