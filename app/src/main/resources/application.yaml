@@ -23,4 +23,10 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://{KEYCLOAK_HOST:localhost}:{KEYCLOAK_PORT:8199}/realms/cafeteria-realm
+          issuer-uri: http://${KEYCLOAK_HOST:localhost}:${KEYCLOAK_PORT:8199}/realms/cafeteria-realm
+
+keycloak:
+  server-url: http://localhost:8199
+  realm: cafeteria-realm
+  client-id: cafeteria-app
+  client-secret: ${KEYCLOAK_CLIENT_SECRET}
