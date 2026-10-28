@@ -21,4 +21,6 @@ public interface CafeteriaService {
     void deleteById(Long id);
 
     void deactivate(Long id);
+
+    void removeSeller(Long id);
 }

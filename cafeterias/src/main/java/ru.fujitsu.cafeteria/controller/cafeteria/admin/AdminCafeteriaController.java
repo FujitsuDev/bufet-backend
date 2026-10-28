@@ -74,4 +74,14 @@ public class AdminCafeteriaController {
         service.changeSeller(id, dto);
     }
 
+    @Operation(
+            summary = "Снять продавца"
+    )
+    @PatchMapping("{id}/remove-seller")
+    public void removeSeller(
+            @PathVariable Long id
+    ) {
+        service.removeSeller(id);
+    }
+
 }
