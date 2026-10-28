@@ -42,6 +42,10 @@ public class MenuPositionSpecification {
 
         formCafeteriaIdPredicate(root, query, criteriaBuilder, cafeteriaId, predicates);
 
+        if (!QueryUtils.isCountQuery(query.getResultType())) {
+            Fetch<MenuPosition, Product> productFetch = root.fetch(MenuPosition.Fields.product);
+        }
+
         Join<MenuPosition, Product> productJoin = root.join(MenuPosition.Fields.product);
 
         formQueryPredicate(root, query, criteriaBuilder, filter, predicates, productJoin);

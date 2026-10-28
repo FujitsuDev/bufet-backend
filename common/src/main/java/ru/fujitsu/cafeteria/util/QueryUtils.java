@@ -9,4 +9,7 @@ public class QueryUtils {
         return String.join("", "%", query, "%");
     }
 
+    public static boolean isCountQuery(Class<?> resultType) {
+        return resultType == Long.class || resultType == long.class;
+    }
 }
