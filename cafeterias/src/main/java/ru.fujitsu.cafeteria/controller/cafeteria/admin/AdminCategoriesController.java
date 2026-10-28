@@ -36,7 +36,7 @@ public class AdminCategoriesController {
     )
     @PutMapping("{id}")
     public void update(
-            @PathVariable Long id,
+            @PathVariable(name = "id") Long id,
             @RequestBody UpdateCategoryDto dto
     ) {
         service.update(id, dto);
@@ -47,7 +47,7 @@ public class AdminCategoriesController {
     )
     @DeleteMapping("{id}")
     public void delete(
-            @PathVariable Long id
+            @PathVariable(name = "id") Long id
     ) {
         service.delete(id);
     }

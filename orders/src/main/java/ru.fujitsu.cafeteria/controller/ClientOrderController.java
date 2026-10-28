@@ -34,8 +34,8 @@ public class ClientOrderController {
     )
     @GetMapping
     public Page<OrderClientDto> getMyOrders(
-            @RequestParam Pageable pageable,
-            @RequestParam OrderFilter filter,
+            Pageable pageable,
+            OrderFilter filter,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         return service.getWithPaginationByClient(pageable, filter, principal.getId())
@@ -58,7 +58,7 @@ public class ClientOrderController {
     )
     @PutMapping("{id}")
     public void update(
-            @PathVariable Long id,
+            @PathVariable(name = "id") Long id,
             @RequestBody UpdateOrderDto dto,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
@@ -70,7 +70,7 @@ public class ClientOrderController {
     )
     @PostMapping("{id}/cancel")
     public void cancel(
-            @PathVariable Long id,
+            @PathVariable(name = "id") Long id,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         service.cancelByClient(id, principal);

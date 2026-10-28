@@ -41,7 +41,7 @@ public class SellerMenuPositionsController {
     )
     @PutMapping("{id}")
     public void update(
-            @PathVariable Long id,
+            @PathVariable(name = "id") Long id,
             @RequestBody UpdateMenuPositionDto dto,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
@@ -53,7 +53,7 @@ public class SellerMenuPositionsController {
     )
     @DeleteMapping("{id}")
     public void delete(
-            @PathVariable Long id,
+            @PathVariable(name = "id") Long id,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         service.delete(id, principal.getCafeteriaId());

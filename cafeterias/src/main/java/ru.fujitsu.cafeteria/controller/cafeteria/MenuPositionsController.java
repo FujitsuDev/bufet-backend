@@ -30,9 +30,9 @@ public class MenuPositionsController {
     )
     @GetMapping
     public Page<MenuPositionCardDto> getAllWithPagination(
-            @PathVariable Long cafeteriaId,
-            @RequestParam Pageable page,
-            @RequestParam(required = false) MenuPositionFilter filter
+            @PathVariable(name = "cafeteriaId") Long cafeteriaId,
+            Pageable page,
+            MenuPositionFilter filter
     ) {
         return service.findAll(cafeteriaId, page, filter)
                 .map(mapper::toDto);

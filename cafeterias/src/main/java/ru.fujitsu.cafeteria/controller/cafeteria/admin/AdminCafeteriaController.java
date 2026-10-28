@@ -37,7 +37,7 @@ public class AdminCafeteriaController {
     )
     @PutMapping("{id}")
     public void update(
-            @PathVariable Long id,
+            @PathVariable(name = "id") Long id,
             @RequestBody UpdateCafeteriaDto dto
     ) {
         service.update(id, dto);
@@ -48,7 +48,7 @@ public class AdminCafeteriaController {
     )
     @DeleteMapping("{id}")
     public void delete(
-            @PathVariable Long id
+            @PathVariable(name = "id") Long id
     ) {
         service.deleteById(id);
     }
@@ -58,7 +58,7 @@ public class AdminCafeteriaController {
     )
     @PatchMapping("{id}")
     public void deactivate(
-            @PathVariable Long id
+            @PathVariable(name = "id") Long id
     ) {
         service.deactivate(id);
     }
@@ -68,7 +68,7 @@ public class AdminCafeteriaController {
     )
     @PatchMapping("{id}/change-seller")
     public void changeSeller(
-            @PathVariable Long id,
+            @PathVariable(name = "id") Long id,
             @RequestBody ChangeSellerDto dto
     ) {
         service.changeSeller(id, dto);
@@ -79,7 +79,7 @@ public class AdminCafeteriaController {
     )
     @PatchMapping("{id}/remove-seller")
     public void removeSeller(
-            @PathVariable Long id
+            @PathVariable(name = "id") Long id
     ) {
         service.removeSeller(id);
     }

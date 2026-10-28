@@ -32,8 +32,8 @@ public class SellerOrderController {
     )
     @GetMapping
     public Page<OrderSellerDto> getMyCafeteriaOrders(
-            @RequestParam Pageable pageable,
-            @RequestParam OrderFilter filter,
+            Pageable pageable,
+            OrderFilter filter,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         return service.getWithPaginationBySeller(pageable, filter, principal.getId())
@@ -45,7 +45,7 @@ public class SellerOrderController {
     )
     @PatchMapping("{id}/accept")
     public void accept(
-            @PathVariable Long id,
+            @PathVariable(name = "id") Long id,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         service.accept(id, principal);
@@ -56,7 +56,7 @@ public class SellerOrderController {
     )
     @PatchMapping("{id}/ready")
     public void ready(
-            @PathVariable Long id,
+            @PathVariable(name = "id") Long id,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         service.ready(id, principal);
@@ -67,7 +67,7 @@ public class SellerOrderController {
     )
     @PatchMapping("{id}/cancel")
     public void cancel(
-            @PathVariable Long id,
+            @PathVariable(name = "id") Long id,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         service.cancelBySeller(id, principal);
@@ -78,7 +78,7 @@ public class SellerOrderController {
     )
     @PatchMapping("{id}/hand-over")
     public void handOver(
-            @PathVariable Long id,
+            @PathVariable(name = "id") Long id,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         service.handOver(id, principal);
