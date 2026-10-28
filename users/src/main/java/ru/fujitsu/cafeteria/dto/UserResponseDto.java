@@ -1,10 +1,6 @@
 package ru.fujitsu.cafeteria.dto;
 
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import lombok.experimental.FieldDefaults;
 import ru.fujitsu.cafeteria.enumiration.Role;
 
