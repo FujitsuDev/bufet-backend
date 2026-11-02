@@ -2,6 +2,7 @@ package ru.fujitsu.cafeteria.config;
 
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.KeycloakBuilder;
+import org.keycloak.admin.client.resource.RealmResource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,4 +33,8 @@ public class KeycloakConfig {
                 .build();
     }
 
+    @Bean
+    public RealmResource realm(Keycloak keycloak) {
+        return keycloak.realm(realm);
+    }
 }
