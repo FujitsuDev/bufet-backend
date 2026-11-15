@@ -18,22 +18,17 @@ import java.util.UUID;
 public class OrderSpecification {
 
     public static Specification<Order> formSpecification(OrderFilter filter, UUID clientId, Long cafeteriaId) {
-        return ((root, query, criteriaBuilder) -> {
-            if (query.getResultType() == null || !query.getResultType().equals(Order.class)) {
-                return criteriaBuilder.conjunction();
-            }
-
-            return criteriaBuilder.and(
-                    formPredicates(
+        return ((root, query, criteriaBuilder) -> criteriaBuilder.and(
+                formPredicates(
                             root,
                             query,
                             criteriaBuilder,
                             filter,
                             clientId,
                             cafeteriaId
-                    )
-            );
-        });
+                )
+            )
+        );
     }
 
     private static List<Predicate> formPredicates(
@@ -46,7 +41,11 @@ public class OrderSpecification {
     ) {
         List<Predicate> predicates = new LinkedList<>();
 
-        Fetch<Order, OrderItem> orderItemsFetch = root.fetch(Order.Fields.items, JoinType.LEFT);
+        if (QueryUtils.isCountQuery(query.getResultType())) {
+            root.fetch(Order.Fields.items, JoinType.LEFT);
+        }
+
+        Join<Order, OrderItem> orderItemsJoin = root.join(Order.Fields.items);
 
         query.distinct(true);
 
@@ -58,15 +57,18 @@ public class OrderSpecification {
 
         formStatusPredicate(root, query, criteriaBuilder, filter, predicates);
 
-        formQueryPredicate(orderItemsFetch, query, criteriaBuilder, filter, predicates);
+        formQueryPredicate(orderItemsJoin, query, criteriaBuilder, filter, predicates);
 
         return predicates;
     }
 
-    private static void formQueryPredicate(Fetch<Order, OrderItem> orderItemsFetch, CriteriaQuery<?> query, CriteriaBuilder criteriaBuilder, OrderFilter filter, List<Predicate> predicates) {
+    private static void formQueryPredicate(Join<Order, OrderItem> orderItemsJoin,
+                                           CriteriaQuery<?> query,
+                                           CriteriaBuilder criteriaBuilder,
+                                           OrderFilter filter,
+                                           List<Predicate> predicates) {
         String filterQuery = filter.getQuery();
         if (filterQuery != null) {
-            Join<Order, OrderItem> orderItemsJoin = (Join<Order, OrderItem>) orderItemsFetch;
             predicates.add(
                     criteriaBuilder.like(orderItemsJoin.get(OrderItem.Fields.productName), QueryUtils.formPattern(filterQuery))
             );

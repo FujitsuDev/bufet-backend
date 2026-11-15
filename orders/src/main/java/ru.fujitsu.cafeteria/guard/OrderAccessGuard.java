@@ -1,31 +1,33 @@
 package ru.fujitsu.cafeteria.guard;
 
-import jakarta.persistence.EntityNotFoundException;
-import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import ru.fujitsu.cafeteria.db.repository.OrderRepository;
+import ru.fujitsu.cafeteria.client.CafeteriaClient;
+import ru.fujitsu.cafeteria.db.Order;
+import ru.fujitsu.cafeteria.exception.OrderRequestException;
 
 import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class OrderAccessGuard {
 
-    OrderRepository repository;
+    private final CafeteriaClient cafeterias;
 
-    public void checkOwnership(Long orderId, UUID clientId) {
-        if (!repository.existsByIdAndClientId(orderId, clientId)) {
-            throw new EntityNotFoundException();
+    public void checkOwnership(Order order, UUID clientId) {
+        if (!order.getClientId().equals(clientId)) {
+            throw forbidden();
         }
     }
 
-    public void checkOrderCafeteria(Long orderId, Long cafeteriaId) {
-        if (!repository.existsByIdAndCafeteriaId(orderId, cafeteriaId)) {
-            throw new EntityNotFoundException();
+    public void checkSeller(Order order, UUID sellerId) {
+        if (sellerId == null || !sellerId.equals(cafeterias.getInfoById(order.getCafeteriaId()).getSellerId())) {
+            throw forbidden();
         }
     }
 
+    private OrderRequestException forbidden() {
+        return new OrderRequestException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Нет доступа к заказу");
+    }
 }

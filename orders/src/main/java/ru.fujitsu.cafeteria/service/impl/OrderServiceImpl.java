@@ -1,11 +1,15 @@
 package ru.fujitsu.cafeteria.service.impl;
 
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.fujitsu.cafeteria.client.CafeteriaClient;
@@ -18,15 +22,17 @@ import ru.fujitsu.cafeteria.dto.order.CreateOrderDto;
 import ru.fujitsu.cafeteria.dto.order.UpdateOrderDto;
 import ru.fujitsu.cafeteria.dto.share.CafeteriaShareDto;
 import ru.fujitsu.cafeteria.enumiration.OrderStatus;
-import ru.fujitsu.cafeteria.exception.OrderAlreadyPaidException;
+import ru.fujitsu.cafeteria.exception.OrderRequestException;
 import ru.fujitsu.cafeteria.guard.OrderAccessGuard;
 import ru.fujitsu.cafeteria.mapper.OrderItemMapper;
 import ru.fujitsu.cafeteria.mapper.OrderMapper;
 import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.service.OrderService;
+import ru.fujitsu.cafeteria.service.ReservationService;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -41,6 +47,9 @@ public class OrderServiceImpl implements OrderService {
     OrderMapper mapper;
     OrderItemMapper itemMapper;
     OrderAccessGuard accessGuard;
+    ReservationService reservations;
+    JdbcTemplate jdbc;
+    EntityManager entityManager;
 
     @Override
     public Page<Order> getWithPaginationBySeller(Pageable pageable, OrderFilter filter, UUID sellerId) {
@@ -61,32 +70,63 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Order create(CreateOrderDto dto, UserPrincipal principal) {
+        String key = dto.getIdempotencyKey();
+        if (key != null) {
+            if (key.isBlank() || key.length() > 255 || key.indexOf(0) >= 0) {
+                throw new OrderRequestException(HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY",
+                        "Ключ должен содержать от 1 до 255 символов");
+            }
+            jdbc.queryForObject("SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(?, 0))",
+                    Integer.class, principal.getId() + ":" + key);
+            Order existing = repository.findByClientIdAndIdempotencyKey(principal.getId(), key).orElse(null);
+            if (existing != null) {
+                return existing;
+            }
+        }
+
+        if (dto.getCafeteriaId() == null) {
+            throw new OrderRequestException(HttpStatus.BAD_REQUEST, "INVALID_CAFETERIA", "Укажите буфет");
+        }
+        CafeteriaShareDto cafeteria = cafeteriaClient.getInfoById(dto.getCafeteriaId());
+        if (!cafeteria.isActive()) {
+            throw new OrderRequestException(HttpStatus.CONFLICT, "CAFETERIA_INACTIVE", "Буфет не принимает заказы");
+        }
+
         Order order = mapper.create(dto, principal);
+        if (cafeteria.getAddress() != null) {
+            order.setCafeteriaAddress(cafeteria.getAddress());
+        } else {
+            order.setCafeteriaAddress(Objects.requireNonNullElse(dto.getCafeteriaAddress(), ""));
+        }
+        order.setIdempotencyKey(key);
+        List<OrderItem> items = dto.getItems() == null ? null : dto.getItems().stream()
+                .map(item -> itemMapper.create(item, order))
+                .toList();
+        Order.validateItems(items);
 
-        List<OrderItem> items = itemMapper.create(dto.getItems(), order);
-
+        repository.save(order);
+        reservations.synchronize(order, items);
         order.addItems(items);
 
-        return repository.save(order);
+        return order;
     }
 
     @Override
     public void cancelByClient(Long id, UserPrincipal principal) {
-        accessGuard.checkOwnership(id, principal.getId());
-
-        cancelById(id);
+        Order order = lockById(id);
+        accessGuard.checkOwnership(order, principal.getId());
+        cancel(order);
     }
 
     @Override
-    public void cancelById(Long id) {
-        Order order = findById(id);
+    public void markPaid(Long id) {
+        transition(lockById(id), OrderStatus.PAID);
+    }
 
-        if(order.getStatus() == OrderStatus.NOT_PAID) {
-            repository.deleteById(id);
-        } else {
-            order.updateStatus(OrderStatus.CANCELLED);
+    private void cancel(Order order) {
+        if (order.getStatus() != OrderStatus.CANCELLED) {
+            transition(order, OrderStatus.CANCELLED);
         }
-
     }
 
     @Override
@@ -97,58 +137,54 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public void handOver(Long id, UserPrincipal principal) {
-        accessGuard.checkOrderCafeteria(principal.getCafeteriaId(), id);
-
-        Order order = findById(id);
-
+        Order order = lockById(id);
+        accessGuard.checkSeller(order, principal.getId());
+        transition(order, OrderStatus.DONE);
         order.setPickupTime(LocalDateTime.now());
-        order.updateStatus(OrderStatus.DONE);
-
-        repository.save(order);
     }
 
     @Override
     public void cancelBySeller(Long id, UserPrincipal principal) {
-        accessGuard.checkOrderCafeteria(principal.getCafeteriaId(), id);
-
-        cancelById(id);
+        Order order = lockById(id);
+        accessGuard.checkSeller(order, principal.getId());
+        cancel(order);
     }
 
     @Override
     public void update(Long id, UpdateOrderDto dto, UserPrincipal principal) {
-        accessGuard.checkOwnership(id, principal.getId());
-
-        Order order = findById(id);
-        if (!OrderStatus.updatableStatuses.contains(order.getStatus())) {
-            throw new OrderAlreadyPaidException("Обновление невозможно. Заказ уже оплачен");
-        }
-
+        Order order = lockById(id);
+        accessGuard.checkOwnership(order, principal.getId());
         List<OrderItem> newItems = itemMapper.toEntities(dto.getItems());
-
+        order.validateItemUpdate(newItems);
+        reservations.synchronize(order, newItems);
         order.updateItemList(newItems);
-
-        repository.save(order);
+        entityManager.lock(order, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
     }
 
     @Override
     public void accept(Long id, UserPrincipal principal) {
-        accessGuard.checkOrderCafeteria(id, principal.getCafeteriaId());
-
-        Order order = findById(id);
-
-        order.updateStatus(OrderStatus.ACCEPTED);
-
-        repository.save(order);
+        Order order = lockById(id);
+        accessGuard.checkSeller(order, principal.getId());
+        transition(order, OrderStatus.ACCEPTED);
     }
 
     @Override
     public void ready(Long id, UserPrincipal principal) {
-        accessGuard.checkOrderCafeteria(id, principal.getCafeteriaId());
+        Order order = lockById(id);
+        accessGuard.checkSeller(order, principal.getId());
+        transition(order, OrderStatus.READY);
+    }
 
-        Order order = findById(id);
+    private Order lockById(Long id) {
+        return repository.lockById(id).orElseThrow(EntityNotFoundException::new);
+    }
 
-        order.updateStatus(OrderStatus.READY);
-
-        repository.save(order);
+    private void transition(Order order, OrderStatus status) {
+        order.updateStatus(status);
+        if (status == OrderStatus.CANCELLED) {
+            reservations.release(order);
+        } else if (status == OrderStatus.DONE) {
+            reservations.commit(order);
+        }
     }
 }

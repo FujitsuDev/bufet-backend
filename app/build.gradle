@@ -14,4 +14,7 @@ dependencies {
     implementation project(':orders')
     implementation project(':common')
     implementation project(':security')
+
+    testImplementation 'jakarta.persistence:jakarta.persistence-api'
+    testImplementation 'org.springframework.security:spring-security-core'
 }

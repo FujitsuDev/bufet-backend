@@ -14,6 +14,7 @@ import ru.fujitsu.cafeteria.dto.UserCreateDto;
 import ru.fujitsu.cafeteria.enumiration.Role;
 import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.service.UserService;
+import ru.fujitsu.cafeteria.util.JwtTokenClaimsUtils;
 
 import java.util.List;
 import java.util.Objects;
@@ -30,12 +31,12 @@ public class JwtAuthenticationConverter implements Converter<Jwt, AbstractAuthen
     @Override
     public AbstractAuthenticationToken convert(Jwt source) {
         UUID id = UUID.fromString(Objects.requireNonNull(source.getSubject()));
-        String username = source.getClaimAsString("preferred_username");
-        String firstName = source.getClaimAsString("given_name");
-        String lastName = source.getClaimAsString("family_name");
-        String email = source.getClaimAsString("email");
-        Role role = Role.valueOf(source.getClaimAsString("role"));
-        Long cafeteriaId = Optional.ofNullable(source.getClaimAsString("cafeteria_id"))
+        String username = source.getClaimAsString(JwtTokenClaimsUtils.USERNAME_CLAIM_NAME);
+        String firstName = source.getClaimAsString(JwtTokenClaimsUtils.FIRSTNAME_CLAIM_NAME);
+        String lastName = source.getClaimAsString(JwtTokenClaimsUtils.LASTNAME_CLAIM_NAME);
+        String email = source.getClaimAsString(JwtTokenClaimsUtils.EMAIL_CLAIM_NAME);
+        Role role = Role.valueOf(source.getClaimAsString(JwtTokenClaimsUtils.ROLE_CLAIM_NAME));
+        Long cafeteriaId = Optional.ofNullable(source.getClaimAsString(JwtTokenClaimsUtils.CAFETERIA_ID_CLAIM_NAME))
                 .map(Long::valueOf)
                 .orElse(null);
 

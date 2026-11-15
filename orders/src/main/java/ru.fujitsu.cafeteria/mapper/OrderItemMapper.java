@@ -1,6 +1,5 @@
 package ru.fujitsu.cafeteria.mapper;
 
-import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import ru.fujitsu.cafeteria.db.Order;
@@ -19,16 +18,17 @@ public interface OrderItemMapper {
     List<OrderItemDto> toDtos(List<OrderItem> entities);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "menuPositionId", ignore = true)
     @Mapping(target = "order", source = "order")
     @Mapping(target = "productId", source = "dto.productId")
     @Mapping(target = "productName", source = "dto.productName")
-    @Mapping(target = "pricePerUnit", source = "dto.pricePerUnit")
+    @Mapping(target = "pricePerUnit", ignore = true)
     @Mapping(target = "count", source = "dto.count")
     OrderItem create(CreateOrderItemDto dto, Order order);
 
-    List<OrderItem> create(List<CreateOrderItemDto> dtos, @Context Order order);
-
     @Mapping(target = "order", ignore = true)
+    @Mapping(target = "menuPositionId", ignore = true)
+    @Mapping(target = "pricePerUnit", ignore = true)
     OrderItem toEntity(OrderItemDto dto);
 
     List<OrderItem> toEntities(List<OrderItemDto> items);

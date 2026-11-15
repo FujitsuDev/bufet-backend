@@ -21,12 +21,13 @@ public interface OrderMapper {
     List<OrderSellerDto> toSellerDtos(List<Order> entities);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "idempotencyKey", ignore = true)
     @Mapping(target = "cafeteriaId", source = "dto.cafeteriaId")
     @Mapping(target = "cafeteriaAddress", source = "dto.cafeteriaAddress")
     @Mapping(target = "clientId", source = "clientPrincipal.id")
     @Mapping(target = "clientName", source = "clientPrincipal.fullName")
     @Mapping(target = "pickupTime", ignore = true)
-    @Mapping(target = "status", constant = "NOT_PAID")
     @Mapping(target = "items", ignore = true)
     Order create(CreateOrderDto dto, UserPrincipal clientPrincipal);
 }

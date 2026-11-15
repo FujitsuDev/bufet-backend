@@ -1,5 +1,6 @@
 package ru.fujitsu.cafeteria.dto.order;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -20,6 +21,9 @@ public class CreateOrderDto {
     Long cafeteriaId;
 
     String cafeteriaAddress;
+
+    @JsonProperty("idempotency_key")
+    String idempotencyKey;
 
     List<CreateOrderItemDto> items = new ArrayList<>();
 }
