@@ -4,14 +4,18 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.FieldNameConstants;
+import org.springframework.http.HttpStatus;
 import ru.fujitsu.cafeteria.enumiration.OrderStatus;
 import ru.fujitsu.cafeteria.exception.InvalidOrderStatusUpdateException;
+import ru.fujitsu.cafeteria.exception.OrderRequestException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -37,6 +41,9 @@ public class Order {
     )
     Long id;
 
+    @Version
+    Long version;
+
     @Column(nullable = false)
     Long cafeteriaId;
 
@@ -46,13 +53,17 @@ public class Order {
     @Column(nullable = false)
     UUID clientId;
 
+    @Column(updatable = false)
+    String idempotencyKey;
+
     @Column(nullable = false)
     String clientName;
 
     LocalDateTime pickupTime;
 
     @Enumerated(EnumType.STRING)
-    OrderStatus status;
+    @Setter(AccessLevel.NONE)
+    OrderStatus status = OrderStatus.NOT_PAID;
 
     @Setter(AccessLevel.NONE)
     BigDecimal totalPrice = BigDecimal.ZERO;
@@ -66,11 +77,11 @@ public class Order {
     List<OrderItem> items = new ArrayList<>();
 
     public void updateStatus(OrderStatus newStatus) {
-        if(!OrderStatus.statusTransitMap.get(status).contains(newStatus)) {
+        if (status == null || !OrderStatus.statusTransitMap.get(status).contains(newStatus)) {
             throw new InvalidOrderStatusUpdateException(
                     String.format("Невозможно изменить статус заказа с %s на %s",
                             status,
-                            OrderStatus.CANCELLED
+                            newStatus
                     )
             );
         }
@@ -78,35 +89,63 @@ public class Order {
     }
 
     public void addItems(List<OrderItem> newItems) {
-        if (newItems != null) {
-            newItems.forEach(this::addItem);
-        }
+        requireEditableItems();
+        validateItems(newItems);
+        List<OrderItem> combined = new ArrayList<>(items);
+        combined.addAll(newItems);
+        validateItems(combined);
+        newItems.forEach(this::addItem);
         recalculateTotalPrice();
     }
 
     public void updateItemList(List<OrderItem> newItems) {
-        if (newItems != null) {
-            Map<Long, OrderItem> newItemMap = newItems.stream()
-                    .filter(it -> it.getId() != null)
-                    .collect(Collectors.toMap(OrderItem::getId, oi -> oi));
+        validateItemUpdate(newItems);
+        Map<Long, OrderItem> updates = newItems.stream()
+                .filter(item -> item.getId() != null)
+                .collect(Collectors.toMap(OrderItem::getId, item -> item));
 
-            items.removeIf(it -> it.getId() != null && !newItemMap.containsKey(it.getId()));
+        items.removeIf(item -> !updates.containsKey(item.getId()));
+        items.forEach(item -> item.setCount(updates.get(item.getId()).getCount()));
+        newItems.stream().filter(item -> item.getId() == null).forEach(this::addItem);
+        recalculateTotalPrice();
+    }
 
-            for (OrderItem newItem : newItems) {
-                if (newItem.getId() == null) {
-                    addItem(newItem);
-                } else {
-                    items.stream()
-                            .filter(it -> it.getId().equals(newItem.getId()))
-                            .findFirst()
-                            .ifPresent(cur -> {
-                                cur.setCount(newItem.getCount());
-                                cur.setPricePerUnit(newItem.getPricePerUnit());
-                            });
-                }
+    public void validateItemUpdate(List<OrderItem> newItems) {
+        requireEditableItems();
+        validateItems(newItems);
+        Map<Long, Long> existingProducts = items.stream()
+                .filter(item -> item.getId() != null)
+                .collect(Collectors.toMap(OrderItem::getId, OrderItem::getProductId));
+        for (OrderItem item : newItems) {
+            Long itemId = item.getId();
+            if (itemId != null && !item.getProductId().equals(existingProducts.get(itemId))) {
+                throw new OrderRequestException(HttpStatus.BAD_REQUEST, "INVALID_ORDER_ITEM",
+                        "ID позиции должен принадлежать заказу и соответствовать исходному продукту");
             }
+        }
+    }
 
-            recalculateTotalPrice();
+    public static void validateItems(List<OrderItem> items) {
+        if (items == null) {
+            throw new OrderRequestException(HttpStatus.BAD_REQUEST, "INVALID_ORDER_ITEM", "Укажите список позиций заказа");
+        }
+        Set<Long> products = new HashSet<>();
+        for (OrderItem item : items) {
+            if (item == null || item.getProductId() == null || item.getCount() == null || item.getCount() <= 0) {
+                throw new OrderRequestException(HttpStatus.BAD_REQUEST, "INVALID_ORDER_ITEM",
+                        "У каждой позиции должны быть продукт и положительное количество");
+            }
+            if (!products.add(item.getProductId())) {
+                throw new OrderRequestException(HttpStatus.BAD_REQUEST, "DUPLICATE_PRODUCT_IN_ORDER",
+                        "Продукт указан в заказе дважды: " + item.getProductId());
+            }
+        }
+    }
+
+    private void requireEditableItems() {
+        if (status != OrderStatus.NOT_PAID) {
+            throw new OrderRequestException(HttpStatus.CONFLICT, "ORDER_ITEMS_LOCKED",
+                    "Состав можно изменить только у неоплаченного заказа");
         }
     }
 

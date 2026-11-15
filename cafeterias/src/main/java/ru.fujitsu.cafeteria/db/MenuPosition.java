@@ -13,7 +13,7 @@ import java.math.BigDecimal;
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "product-menu-position-constraint",
-                        columnNames = "product_id, cafeteria_id"
+                        columnNames = {"product_id", "cafeteria_id"}
                 )
         }
 )
@@ -37,6 +37,9 @@ public class MenuPosition {
     )
     Long id;
 
+    @Version
+    Long version;
+
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)
     Product product;
@@ -45,7 +48,8 @@ public class MenuPosition {
     @JoinColumn(name = "cafeteria_id", nullable = false)
     Cafeteria cafeteria;
 
-    Integer availableCount;
+    @Column(nullable = false)
+    Integer availableCount = 0;
 
     BigDecimal pricePerUnit;
 }

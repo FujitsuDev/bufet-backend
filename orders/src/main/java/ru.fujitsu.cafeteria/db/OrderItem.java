@@ -36,6 +36,8 @@ public class OrderItem {
     @Column(nullable = false)
     Long productId;
 
+    Long menuPositionId;
+
     @Column(nullable = false)
     String productName;
 
