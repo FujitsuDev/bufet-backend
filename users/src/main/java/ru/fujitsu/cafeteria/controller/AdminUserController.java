@@ -2,6 +2,7 @@ package ru.fujitsu.cafeteria.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -30,7 +31,7 @@ public class AdminUserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponseDto create(
-            @RequestBody CreateStaffUserDto dto
+            @Valid @RequestBody CreateStaffUserDto dto
     ) {
         return mapper.toResponseDto(service.createStaffUser(dto));
     }
