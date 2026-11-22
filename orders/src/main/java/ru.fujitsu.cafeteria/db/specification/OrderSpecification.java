@@ -41,7 +41,7 @@ public class OrderSpecification {
     ) {
         List<Predicate> predicates = new LinkedList<>();
 
-        if (QueryUtils.isCountQuery(query.getResultType())) {
+        if (!QueryUtils.isCountQuery(query.getResultType())) {
             root.fetch(Order.Fields.items, JoinType.LEFT);
         }
 
