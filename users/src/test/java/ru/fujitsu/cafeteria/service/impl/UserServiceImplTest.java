@@ -14,7 +14,6 @@ import ru.fujitsu.cafeteria.dto.CreateStaffUserDto;
 import ru.fujitsu.cafeteria.dto.UserCreateDto;
 import ru.fujitsu.cafeteria.dto.keycloak.KeycloakUserCreateDto;
 import ru.fujitsu.cafeteria.enumiration.Role;
-import ru.fujitsu.cafeteria.exception.InvalidStaffUserException;
 import ru.fujitsu.cafeteria.mapper.UserMapper;
 
 import java.util.UUID;
@@ -23,7 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -93,44 +91,6 @@ class UserServiceImplTest {
         verify(mapper).create(databaseCaptor.capture());
 
         assertThat(databaseCaptor.getValue().getRole()).isEqualTo(Role.ADMIN);
-    }
-
-    @Test
-    void createStaffUserShouldRejectClientRole() {
-        assertThatThrownBy(() -> service.createStaffUser(staffDto(Role.CLIENT)))
-                .isInstanceOf(InvalidStaffUserException.class);
-
-        verifyNoInteractions(keycloakClient, mapper, repository);
-    }
-
-    @Test
-    void createStaffUserShouldRejectMissingRole() {
-        assertThatThrownBy(() -> service.createStaffUser(staffDto(null)))
-                .isInstanceOf(InvalidStaffUserException.class);
-
-        verifyNoInteractions(keycloakClient, mapper, repository);
-    }
-
-    @Test
-    void createStaffUserShouldRejectBlankPassword() {
-        CreateStaffUserDto dto = staffDto(Role.SELLER);
-        dto.setPassword(" ");
-
-        assertThatThrownBy(() -> service.createStaffUser(dto))
-                .isInstanceOf(InvalidStaffUserException.class);
-
-        verifyNoInteractions(keycloakClient, mapper, repository);
-    }
-
-    @Test
-    void createStaffUserShouldRejectMissingRequiredFields() {
-        CreateStaffUserDto dto = staffDto(Role.SELLER);
-        dto.setLastName(null);
-
-        assertThatThrownBy(() -> service.createStaffUser(dto))
-                .isInstanceOf(InvalidStaffUserException.class);
-
-        verifyNoInteractions(keycloakClient, mapper, repository);
     }
 
     @Test

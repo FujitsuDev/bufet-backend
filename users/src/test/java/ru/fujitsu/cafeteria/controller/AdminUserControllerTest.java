@@ -1,6 +1,11 @@
 package ru.fujitsu.cafeteria.controller;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import java.util.stream.Stream;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+import static org.mockito.Mockito.verifyNoInteractions;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -29,7 +34,14 @@ class AdminUserControllerTest {
     UserMapper mapper = mock(UserMapper.class);
     MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new AdminUserController(service, mapper))
+            .setValidator(validator())
             .build();
+
+    private static LocalValidatorFactoryBean validator() {
+        LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+        validator.afterPropertiesSet();
+        return validator;
+    }
 
     @Test
     void createShouldCreateStaffUserAndReturnCreatedUser() throws Exception {
@@ -71,4 +83,30 @@ class AdminUserControllerTest {
         assertThat(dtoCaptor.getValue().getPassword()).isEqualTo("secret");
     }
 
+
+    @ParameterizedTest
+    @MethodSource("invalidRequests")
+    void createShouldRejectInvalidRequestBeforeCallingService(String request) throws Exception {
+        mockMvc.perform(post("/admin/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service, mapper);
+    }
+
+    static Stream<String> invalidRequests() {
+        String valid = """
+                {"username":"seller","email":"seller@example.com","firstName":"John",
+                 "lastName":"Doe","password":"secret","role":"SELLER"}
+                """;
+        Stream<String> invalidFields = Stream.of(
+                "\"username\":\"seller\"", "\"email\":\"seller@example.com\"",
+                "\"firstName\":\"John\"", "\"lastName\":\"Doe\"", "\"password\":\"secret\"")
+                .flatMap(field -> Stream.of(valid.replace(field, field.split(":")[0] + ":null"),
+                        valid.replace(field, field.split(":")[0] + ":\" \"")));
+        return Stream.concat(invalidFields, Stream.of(
+                valid.replace("\"SELLER\"", "\"CLIENT\""),
+                valid.replace("\"SELLER\"", "null")));
+    }
 }

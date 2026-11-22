@@ -12,16 +12,11 @@ import ru.fujitsu.cafeteria.db.repository.UserRepository;
 import ru.fujitsu.cafeteria.dto.CreateStaffUserDto;
 import ru.fujitsu.cafeteria.dto.UserCreateDto;
 import ru.fujitsu.cafeteria.dto.keycloak.KeycloakUserCreateDto;
-import ru.fujitsu.cafeteria.enumiration.Role;
-import ru.fujitsu.cafeteria.exception.InvalidStaffUserException;
 import ru.fujitsu.cafeteria.mapper.UserMapper;
 import ru.fujitsu.cafeteria.service.UserService;
 
-import java.util.EnumSet;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -30,7 +25,6 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    static final Set<Role> STAFF_ROLES = EnumSet.of(Role.ADMIN, Role.SELLER);
 
     UserRepository repository;
     UserMapper mapper;
@@ -48,8 +42,6 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User createStaffUser(CreateStaffUserDto dto) {
-        validate(dto);
-
         UUID id = keycloakClient.createUser(
                 KeycloakUserCreateDto.builder()
                         .username(dto.getUsername())
@@ -77,21 +69,6 @@ public class UserServiceImpl implements UserService {
         } catch (RuntimeException e) {
             deleteKeycloakUser(id);
             throw e;
-        }
-    }
-
-    private void validate(CreateStaffUserDto dto) {
-        if (!STAFF_ROLES.contains(dto.getRole())) {
-            throw new InvalidStaffUserException(
-                    "Administrator can create only ADMIN or SELLER users, but got: " + dto.getRole()
-            );
-        }
-
-        if (Stream.of(dto.getUsername(), dto.getEmail(), dto.getFirstName(), dto.getLastName(), dto.getPassword())
-                .anyMatch(value -> value == null || value.isBlank())) {
-            throw new InvalidStaffUserException(
-                    "Username, email, first name, last name and password are required"
-            );
         }
     }
 
