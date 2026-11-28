@@ -1,5 +1,7 @@
 package ru.fujitsu.cafeteria.db.specification;
 
+import org.springframework.http.HttpStatus;
+import ru.fujitsu.cafeteria.exception.OrderRequestException;
 import jakarta.persistence.criteria.*;
 import lombok.experimental.UtilityClass;
 import org.springframework.data.jpa.domain.Specification;
@@ -45,7 +47,7 @@ public class OrderSpecification {
             root.fetch(Order.Fields.items, JoinType.LEFT);
         }
 
-        Join<Order, OrderItem> orderItemsJoin = root.join(Order.Fields.items);
+        Join<Order, OrderItem> orderItemsJoin = filter.getQuery() == null ? null : root.join(Order.Fields.items);
 
         query.distinct(true);
 
@@ -99,7 +101,10 @@ public class OrderSpecification {
         else if (pickupTimeFrom == null && pickupTimeTo != null) {
             predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get(Order.Fields.pickupTime), pickupTimeTo));
         }
-        else {
+        else if (pickupTimeFrom != null && pickupTimeTo != null) {
+            if (pickupTimeFrom.isAfter(pickupTimeTo)) {
+                throw new OrderRequestException(HttpStatus.BAD_REQUEST, "INVALID_DATE_RANGE", "Invalid pickup time range");
+            }
             predicates.add(criteriaBuilder.between(root.get(Order.Fields.pickupTime), pickupTimeFrom, pickupTimeTo));
         }
     }

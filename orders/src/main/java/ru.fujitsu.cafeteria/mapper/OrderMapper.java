@@ -22,6 +22,8 @@ public interface OrderMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "expiresAt", ignore = true)
     @Mapping(target = "idempotencyKey", ignore = true)
     @Mapping(target = "cafeteriaId", source = "dto.cafeteriaId")
     @Mapping(target = "cafeteriaAddress", source = "dto.cafeteriaAddress")

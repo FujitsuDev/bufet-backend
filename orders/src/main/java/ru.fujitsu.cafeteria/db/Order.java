@@ -1,5 +1,7 @@
 package ru.fujitsu.cafeteria.db;
 
+import java.time.Duration;
+import java.time.Instant;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -58,6 +60,12 @@ public class Order {
 
     @Column(nullable = false)
     String clientName;
+
+    @Column(nullable = false, updatable = false)
+    Instant createdAt = Instant.now();
+
+    @Column(nullable = false, updatable = false)
+    Instant expiresAt = createdAt.plus(Duration.ofHours(2));
 
     LocalDateTime pickupTime;
 
@@ -126,7 +134,7 @@ public class Order {
     }
 
     public static void validateItems(List<OrderItem> items) {
-        if (items == null) {
+        if (items == null || items.isEmpty()) {
             throw new OrderRequestException(HttpStatus.BAD_REQUEST, "INVALID_ORDER_ITEM", "Укажите список позиций заказа");
         }
         Set<Long> products = new HashSet<>();

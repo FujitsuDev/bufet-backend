@@ -1,5 +1,10 @@
 package ru.fujitsu.cafeteria.service.impl;
 
+import ru.fujitsu.cafeteria.exception.OrderExpiredException;
+import ru.fujitsu.cafeteria.service.OrderExpiration;
+import java.util.stream.Collectors;
+import java.time.Clock;
+import java.time.Duration;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -36,7 +41,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Service
-@Transactional
+@Transactional(noRollbackFor = OrderExpiredException.class)
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class OrderServiceImpl implements OrderService {
@@ -50,6 +55,8 @@ public class OrderServiceImpl implements OrderService {
     ReservationService reservations;
     JdbcTemplate jdbc;
     EntityManager entityManager;
+    Clock orderClock;
+    OrderExpiration expiration;
 
     @Override
     public Page<Order> getWithPaginationBySeller(Pageable pageable, OrderFilter filter, UUID sellerId) {
@@ -98,6 +105,8 @@ public class OrderServiceImpl implements OrderService {
         } else {
             order.setCafeteriaAddress(Objects.requireNonNullElse(dto.getCafeteriaAddress(), ""));
         }
+        order.setCreatedAt(orderClock.instant());
+        order.setExpiresAt(order.getCreatedAt().plus(Duration.ofHours(2)));
         order.setIdempotencyKey(key);
         List<OrderItem> items = dto.getItems() == null ? null : dto.getItems().stream()
                 .map(item -> itemMapper.create(item, order))
@@ -120,7 +129,9 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public void markPaid(Long id) {
-        transition(lockById(id), OrderStatus.PAID);
+        Order order = lockById(id);
+        requireNotExpired(order);
+        transition(order, OrderStatus.PAID);
     }
 
     private void cancel(Order order) {
@@ -154,8 +165,16 @@ public class OrderServiceImpl implements OrderService {
     public void update(Long id, UpdateOrderDto dto, UserPrincipal principal) {
         Order order = lockById(id);
         accessGuard.checkOwnership(order, principal.getId());
+        requireNotExpired(order);
         List<OrderItem> newItems = itemMapper.toEntities(dto.getItems());
         order.validateItemUpdate(newItems);
+        if (!cafeteriaClient.getInfoById(order.getCafeteriaId()).isActive()) {
+            var oldCounts = order.getItems().stream().collect(Collectors.toMap(
+                    OrderItem::getProductId, OrderItem::getCount));
+            if (newItems.stream().anyMatch(item -> item.getCount() > oldCounts.getOrDefault(item.getProductId(), 0))) {
+                throw new OrderRequestException(HttpStatus.CONFLICT, "CAFETERIA_INACTIVE", "Cafeteria is closed");
+            }
+        }
         reservations.synchronize(order, newItems);
         order.updateItemList(newItems);
         entityManager.lock(order, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
@@ -173,6 +192,12 @@ public class OrderServiceImpl implements OrderService {
         Order order = lockById(id);
         accessGuard.checkSeller(order, principal.getId());
         transition(order, OrderStatus.READY);
+    }
+
+    private void requireNotExpired(Order order) {
+        if (expiration.expireIfDue(order)) {
+            throw new OrderExpiredException();
+        }
     }
 
     private Order lockById(Long id) {
