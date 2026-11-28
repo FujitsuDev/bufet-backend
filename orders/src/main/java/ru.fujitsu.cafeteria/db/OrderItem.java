@@ -1,5 +1,7 @@
 package ru.fujitsu.cafeteria.db;
 
+import org.springframework.http.HttpStatus;
+import ru.fujitsu.cafeteria.exception.OrderRequestException;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -52,6 +54,11 @@ public class OrderItem {
     BigDecimal totalPrice = BigDecimal.ZERO;
 
     public void setPricePerUnit(BigDecimal pricePerUnit) {
+        if (pricePerUnit == null || pricePerUnit.signum() <= 0 || pricePerUnit.scale() > 2
+                || pricePerUnit.compareTo(new BigDecimal("99999999999999999.99")) > 0) {
+            throw new OrderRequestException(HttpStatus.CONFLICT,
+                    "MENU_POSITION_NOT_ORDERABLE", "Invalid menu price");
+        }
         this.pricePerUnit = pricePerUnit;
         if (canCalculateTotalPrice()) {
             calculateTotalPrice();
