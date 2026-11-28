@@ -29,10 +29,10 @@ public class SellerCafeteriaController {
     )
     @PatchMapping("/switch-status")
     public void switchStatus(
-            @RequestParam boolean newActiveState,
+            @RequestParam("newActiveState") boolean newActiveState,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
-        service.updateActiveState(principal.getCafeteriaId(), newActiveState);
+        service.updateActiveState(principal.getId(), newActiveState);
     }
 
 }

@@ -7,11 +7,12 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import ru.fujitsu.cafeteria.client.KeycloakClient;
 import ru.fujitsu.cafeteria.db.Cafeteria;
 import ru.fujitsu.cafeteria.db.repository.CafeteriaRepository;
 import ru.fujitsu.cafeteria.dto.cafeteria.ChangeSellerDto;
 import ru.fujitsu.cafeteria.mapper.CafeteriaMapper;
+import ru.fujitsu.cafeteria.service.SellerAssignmentOutbox;
+import ru.fujitsu.cafeteria.service.SellerCafeteriaAccess;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -37,42 +38,45 @@ class CafeteriaServiceImplTest {
     CafeteriaMapper mapper;
 
     @Mock
-    KeycloakClient keycloakClient;
+    SellerAssignmentOutbox outbox;
+
+    @Mock
+    SellerCafeteriaAccess sellerAccess;
 
     @InjectMocks
     CafeteriaServiceImpl service;
 
     @Test
-    void changeSellerShouldAssignSellerAndSetCafeteriaIdInKeycloak() {
+    void changeSellerShouldAssignSellerAndSetCafeteriaIdInOutbox() {
         UUID sellerId = UUID.randomUUID();
         Cafeteria cafeteria = cafeteria(1L, null);
-        when(repository.findById(1L)).thenReturn(Optional.of(cafeteria));
-        when(repository.findBySellerId(sellerId)).thenReturn(Optional.empty());
+        when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria));
+        when(repository.lockBySellerId(sellerId)).thenReturn(Optional.empty());
 
         service.changeSeller(1L, changeSellerDto(sellerId));
 
         assertThat(cafeteria.getSellerId()).isEqualTo(sellerId);
         verify(repository).flush();
-        verify(keycloakClient).setUserCafeteriaId(sellerId, 1L);
-        verifyNoMoreInteractions(keycloakClient);
+        verify(outbox).enqueue(sellerId);
+
     }
 
     @Test
-    void changeSellerShouldClearCafeteriaIdOfPreviousSellerInKeycloak() {
+    void changeSellerShouldClearCafeteriaIdOfPreviousSellerInOutbox() {
         UUID previousSellerId = UUID.randomUUID();
         UUID newSellerId = UUID.randomUUID();
         Cafeteria cafeteria = cafeteria(1L, previousSellerId);
-        when(repository.findById(1L)).thenReturn(Optional.of(cafeteria));
-        when(repository.findBySellerId(newSellerId)).thenReturn(Optional.empty());
+        when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria));
+        when(repository.lockBySellerId(newSellerId)).thenReturn(Optional.empty());
 
         service.changeSeller(1L, changeSellerDto(newSellerId));
 
         assertThat(cafeteria.getSellerId()).isEqualTo(newSellerId);
 
-        InOrder keycloakCalls = inOrder(keycloakClient);
-        keycloakCalls.verify(keycloakClient).setUserCafeteriaId(newSellerId, 1L);
-        keycloakCalls.verify(keycloakClient).setUserCafeteriaId(previousSellerId, null);
-        verifyNoMoreInteractions(keycloakClient);
+        InOrder keycloakCalls = inOrder(outbox);
+        keycloakCalls.verify(outbox).enqueue(newSellerId);
+        keycloakCalls.verify(outbox).enqueue(previousSellerId);
+
     }
 
     @Test
@@ -80,113 +84,128 @@ class CafeteriaServiceImplTest {
         UUID sellerId = UUID.randomUUID();
         Cafeteria previousCafeteria = cafeteria(1L, sellerId);
         Cafeteria newCafeteria = cafeteria(2L, null);
-        when(repository.findById(2L)).thenReturn(Optional.of(newCafeteria));
-        when(repository.findBySellerId(sellerId)).thenReturn(Optional.of(previousCafeteria));
+        when(repository.lockById(2L)).thenReturn(Optional.of(newCafeteria));
+        when(repository.lockBySellerId(sellerId)).thenReturn(Optional.of(previousCafeteria));
 
         service.changeSeller(2L, changeSellerDto(sellerId));
 
         assertThat(previousCafeteria.getSellerId()).isNull();
         assertThat(newCafeteria.getSellerId()).isEqualTo(sellerId);
         verify(repository, atLeastOnce()).flush();
-        verify(keycloakClient).setUserCafeteriaId(sellerId, 2L);
-        verifyNoMoreInteractions(keycloakClient);
+        verify(outbox).enqueue(sellerId);
+
     }
 
     @Test
     void changeSellerShouldDoNothingWhenSellerIsNotChanged() {
         UUID sellerId = UUID.randomUUID();
         Cafeteria cafeteria = cafeteria(1L, sellerId);
-        when(repository.findById(1L)).thenReturn(Optional.of(cafeteria));
+        when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria));
 
         service.changeSeller(1L, changeSellerDto(sellerId));
 
-        verify(repository, never()).findBySellerId(any());
+        verify(repository, never()).lockBySellerId(any());
         verify(repository, never()).save(any());
         verify(repository, never()).flush();
-        verifyNoInteractions(keycloakClient);
+        verify(outbox, never()).enqueue(any());
     }
 
     @Test
     void changeSellerShouldRemoveSellerWhenNewSellerIdIsNull() {
         UUID previousSellerId = UUID.randomUUID();
         Cafeteria cafeteria = cafeteria(1L, previousSellerId);
-        when(repository.findById(1L)).thenReturn(Optional.of(cafeteria));
+        when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria));
 
         service.changeSeller(1L, changeSellerDto(null));
 
         assertThat(cafeteria.getSellerId()).isNull();
-        verify(keycloakClient).setUserCafeteriaId(previousSellerId, null);
-        verifyNoMoreInteractions(keycloakClient);
+        verify(outbox).enqueue(previousSellerId);
+
     }
 
     @Test
     void changeSellerShouldFailWhenCafeteriaIsMissing() {
-        when(repository.findById(9L)).thenReturn(Optional.empty());
+        when(repository.lockById(9L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.changeSeller(9L, changeSellerDto(UUID.randomUUID())))
                 .isInstanceOf(EntityNotFoundException.class);
 
-        verifyNoInteractions(keycloakClient);
+        verify(outbox, never()).enqueue(any());
     }
 
     @Test
-    void removeSellerShouldResetCafeteriaIdInKeycloak() {
+    void removeSellerShouldResetCafeteriaIdInOutbox() {
         UUID sellerId = UUID.randomUUID();
         Cafeteria cafeteria = cafeteria(1L, sellerId);
-        when(repository.findById(1L)).thenReturn(Optional.of(cafeteria));
+        when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria));
 
         service.removeSeller(1L);
 
         assertThat(cafeteria.getSellerId()).isNull();
         verify(repository).flush();
-        verify(keycloakClient).setUserCafeteriaId(sellerId, null);
-        verifyNoMoreInteractions(keycloakClient);
+        verify(outbox).enqueue(sellerId);
+
     }
 
     @Test
     void removeSellerShouldDoNothingWhenCafeteriaHasNoSeller() {
         Cafeteria cafeteria = cafeteria(1L, null);
-        when(repository.findById(1L)).thenReturn(Optional.of(cafeteria));
+        when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria));
 
         service.removeSeller(1L);
 
         assertThat(cafeteria.getSellerId()).isNull();
         verify(repository, never()).flush();
-        verifyNoInteractions(keycloakClient);
+        verify(outbox, never()).enqueue(any());
     }
 
     @Test
     void removeSellerShouldFailWhenCafeteriaIsMissing() {
-        when(repository.findById(9L)).thenReturn(Optional.empty());
+        when(repository.lockById(9L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.removeSeller(9L))
                 .isInstanceOf(EntityNotFoundException.class);
 
-        verifyNoInteractions(keycloakClient);
+        verify(outbox, never()).enqueue(any());
     }
 
     @Test
-    void deleteByIdShouldResetSellerCafeteriaIdInKeycloak() {
+    void deleteByIdShouldResetSellerCafeteriaIdInOutbox() {
         UUID sellerId = UUID.randomUUID();
         Cafeteria cafeteria = cafeteria(1L, sellerId);
-        when(repository.findById(1L)).thenReturn(Optional.of(cafeteria));
+        when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria));
 
         service.deleteById(1L);
 
-        assertThat(cafeteria.getSellerId()).isNull();
-        verify(keycloakClient).setUserCafeteriaId(sellerId, null);
+        verify(outbox).enqueue(sellerId);
         verify(repository).delete(cafeteria);
     }
 
     @Test
     void deleteByIdShouldDeleteCafeteriaWithoutSeller() {
         Cafeteria cafeteria = cafeteria(1L, null);
-        when(repository.findById(1L)).thenReturn(Optional.of(cafeteria));
+        when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria));
 
         service.deleteById(1L);
 
-        verifyNoInteractions(keycloakClient);
+        verify(outbox, never()).enqueue(any());
         verify(repository).delete(cafeteria);
+    }
+
+    @Test
+    void rejectsDeletionWithActiveReservationsBeforeEnqueuing() {
+        when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria(1L, UUID.randomUUID())));
+        when(repository.hasActiveReservations(1L)).thenReturn(true);
+        assertThatThrownBy(() -> service.deleteById(1L))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        verify(outbox, never()).enqueue(any());
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
+    void listsOnlyActiveCafeterias() {
+        service.findAll();
+        verify(repository).findAllByIsActiveTrue();
     }
 
     private Cafeteria cafeteria(Long id, UUID sellerId) {

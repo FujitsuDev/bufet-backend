@@ -2,6 +2,7 @@ package ru.fujitsu.cafeteria.controller.cafeteria.seller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -30,10 +31,10 @@ public class SellerMenuPositionsController {
     )
     @PostMapping
     public void create(
-            @RequestBody CreateMenuPositionDto dto,
+            @Valid @RequestBody CreateMenuPositionDto dto,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
-        service.create(principal.getCafeteriaId(), dto);
+        service.create(principal.getId(), dto);
     }
 
     @Operation(
@@ -42,10 +43,10 @@ public class SellerMenuPositionsController {
     @PutMapping("{id}")
     public void update(
             @PathVariable(name = "id") Long id,
-            @RequestBody UpdateMenuPositionDto dto,
+            @Valid @RequestBody UpdateMenuPositionDto dto,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
-        service.update(id, principal.getCafeteriaId(), dto);
+        service.update(id, principal.getId(), dto);
     }
 
     @Operation(
@@ -56,6 +57,6 @@ public class SellerMenuPositionsController {
             @PathVariable(name = "id") Long id,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
-        service.delete(id, principal.getCafeteriaId());
+        service.delete(id, principal.getId());
     }
 }

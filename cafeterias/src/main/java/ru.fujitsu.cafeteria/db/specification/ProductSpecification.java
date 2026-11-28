@@ -33,7 +33,9 @@ public class ProductSpecification {
     ) {
         List<Predicate> predicates = new ArrayList<>();
 
-        Fetch<Product, Category> categoryFetch = root.fetch(Product.Fields.category);
+        if (query != null && query.getResultType() != Long.class && query.getResultType() != long.class) {
+            root.fetch(Product.Fields.category);
+        }
 
         formCategoriesIdsPredicate(root, query, criteriaBuilder, filter.getCategoriesIds(), predicates);
 

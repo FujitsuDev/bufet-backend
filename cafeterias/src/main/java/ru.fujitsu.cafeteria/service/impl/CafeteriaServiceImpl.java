@@ -4,9 +4,9 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.fujitsu.cafeteria.client.KeycloakClient;
 import ru.fujitsu.cafeteria.db.Cafeteria;
 import ru.fujitsu.cafeteria.db.repository.CafeteriaRepository;
 import ru.fujitsu.cafeteria.dto.cafeteria.ChangeSellerDto;
@@ -14,6 +14,8 @@ import ru.fujitsu.cafeteria.dto.cafeteria.CreateCafeteriaDto;
 import ru.fujitsu.cafeteria.dto.cafeteria.UpdateCafeteriaDto;
 import ru.fujitsu.cafeteria.mapper.CafeteriaMapper;
 import ru.fujitsu.cafeteria.service.CafeteriaService;
+import ru.fujitsu.cafeteria.service.SellerAssignmentOutbox;
+import ru.fujitsu.cafeteria.service.SellerCafeteriaAccess;
 
 import java.util.List;
 import java.util.Objects;
@@ -27,21 +29,23 @@ public class CafeteriaServiceImpl implements CafeteriaService {
 
     CafeteriaRepository repository;
     CafeteriaMapper mapper;
-    KeycloakClient keycloakClient;
+    SellerAssignmentOutbox outbox;
+    SellerCafeteriaAccess sellerAccess;
 
     @Override
     public List<Cafeteria> findAll() {
-        return repository.findAll();
+        return repository.findAllByIsActiveTrue();
     }
 
     @Override
-    public void updateActiveState(Long id, boolean newActiveState) {
-        repository.updateIsActiveById(id, newActiveState);
+    public void updateActiveState(UUID sellerId, boolean newActiveState) {
+        sellerAccess.lockAssigned(sellerId).setActive(newActiveState);
     }
 
     @Override
     public void changeSeller(Long id, ChangeSellerDto dto) {
-        Cafeteria cafeteria = findById(id);
+        outbox.lockAssignments();
+        Cafeteria cafeteria = lockById(id);
 
         UUID previousSellerId = cafeteria.getSellerId();
         UUID newSellerId = dto.getNewSellerId();
@@ -59,16 +63,12 @@ public class CafeteriaServiceImpl implements CafeteriaService {
         repository.save(cafeteria);
         repository.flush();
 
-        if (newSellerId != null) {
-            keycloakClient.setUserCafeteriaId(newSellerId, cafeteria.getId());
-        }
-        if (previousSellerId != null) {
-            keycloakClient.setUserCafeteriaId(previousSellerId, null);
-        }
+        outbox.enqueue(newSellerId);
+        outbox.enqueue(previousSellerId);
     }
 
     private boolean detachSellerFromPreviousCafeteria(UUID sellerId, Long cafeteriaId) {
-        return repository.findBySellerId(sellerId)
+        return repository.lockBySellerId(sellerId)
                 .filter(previousCafeteria -> !previousCafeteria.getId().equals(cafeteriaId))
                 .map(previousCafeteria -> {
                     previousCafeteria.setSellerId(null);
@@ -84,7 +84,7 @@ public class CafeteriaServiceImpl implements CafeteriaService {
 
     @Override
     public void update(Long id, UpdateCafeteriaDto dto) {
-        Cafeteria cafeteria = findById(id);
+        Cafeteria cafeteria = lockById(id);
 
         mapper.update(cafeteria, dto);
 
@@ -93,25 +93,22 @@ public class CafeteriaServiceImpl implements CafeteriaService {
 
     @Override
     public void deleteById(Long id) {
-        repository.findById(id).ifPresent(cafeteria -> {
-            UUID sellerId = cafeteria.getSellerId();
-
-            if (sellerId != null) {
-                cafeteria.setSellerId(null);
-
-                repository.save(cafeteria);
-                repository.flush();
-
-                keycloakClient.setUserCafeteriaId(sellerId, null);
-            }
-
-            repository.delete(cafeteria);
-        });
+        outbox.lockAssignments();
+        Cafeteria cafeteria = lockById(id);
+        if (repository.hasActiveReservations(id)) {
+            throw new DataIntegrityViolationException("Cafeteria has active reservations");
+        }
+        UUID sellerId = cafeteria.getSellerId();
+        repository.delete(cafeteria);
+        repository.flush();
+        if (sellerId != null) {
+            outbox.enqueue(sellerId);
+        }
     }
 
     @Override
     public void deactivate(Long id) {
-        Cafeteria cafeteria = findById(id);
+        Cafeteria cafeteria = lockById(id);
 
         cafeteria.setActive(false);
 
@@ -120,7 +117,8 @@ public class CafeteriaServiceImpl implements CafeteriaService {
 
     @Override
     public void removeSeller(Long id) {
-        Cafeteria cafeteria = findById(id);
+        outbox.lockAssignments();
+        Cafeteria cafeteria = lockById(id);
 
         UUID sellerId = cafeteria.getSellerId();
 
@@ -133,11 +131,11 @@ public class CafeteriaServiceImpl implements CafeteriaService {
         repository.save(cafeteria);
         repository.flush();
 
-        keycloakClient.setUserCafeteriaId(sellerId, null);
+        outbox.enqueue(sellerId);
     }
 
-    private Cafeteria findById(Long id) {
-        return repository.findById(id)
+    private Cafeteria lockById(Long id) {
+        return repository.lockById(id)
                 .orElseThrow(EntityNotFoundException::new);
     }
 }

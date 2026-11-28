@@ -18,7 +18,7 @@ public interface MenuPositionMapper {
 
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "availableCount", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
-    @Mapping(target = "pricePerUnit")
+    @Mapping(target = "pricePerUnit", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     MenuPosition update(@MappingTarget MenuPosition menuPosition, UpdateMenuPositionDto dto);
 
     @Mapping(target = "id", ignore = true)

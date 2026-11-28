@@ -4,10 +4,12 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.fujitsu.cafeteria.db.Category;
 import ru.fujitsu.cafeteria.db.repository.CategoryRepository;
+import ru.fujitsu.cafeteria.db.repository.ProductRepository;
 import ru.fujitsu.cafeteria.dto.category.CreateCategoryDto;
 import ru.fujitsu.cafeteria.dto.category.UpdateCategoryDto;
 import ru.fujitsu.cafeteria.mapper.CategoryMapper;
@@ -23,6 +25,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     CategoryRepository repository;
     CategoryMapper mapper;
+    ProductRepository products;
 
     @Override
     public List<Category> findAll() {
@@ -46,6 +49,10 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public void delete(Long id) {
-        repository.deleteById(id);
+        Category category = repository.findById(id).orElseThrow(EntityNotFoundException::new);
+        if (products.existsByCategoryId(id)) {
+            throw new DataIntegrityViolationException("Category contains products");
+        }
+        repository.delete(category);
     }
 }

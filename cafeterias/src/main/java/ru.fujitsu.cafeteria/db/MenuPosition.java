@@ -51,5 +51,6 @@ public class MenuPosition {
     @Column(nullable = false)
     Integer availableCount = 0;
 
+    @Column(nullable = false, precision = 19, scale = 2)
     BigDecimal pricePerUnit;
 }

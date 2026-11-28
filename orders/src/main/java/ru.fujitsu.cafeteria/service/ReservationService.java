@@ -5,15 +5,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import ru.fujitsu.cafeteria.client.MenuStockClient;
 import ru.fujitsu.cafeteria.client.MenuStockClient.Position;
+import ru.fujitsu.cafeteria.client.MenuStockClient;
 import ru.fujitsu.cafeteria.db.Order;
 import ru.fujitsu.cafeteria.db.OrderItem;
-import ru.fujitsu.cafeteria.db.StockReservation;
 import ru.fujitsu.cafeteria.db.StockReservation.State;
+import ru.fujitsu.cafeteria.db.StockReservation;
 import ru.fujitsu.cafeteria.db.repository.StockReservationRepository;
-import ru.fujitsu.cafeteria.exception.OrderRequestException;
 import ru.fujitsu.cafeteria.exception.OrderRequestException.StockShortage;
+import ru.fujitsu.cafeteria.exception.OrderRequestException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -125,7 +125,7 @@ public class ReservationService {
     }
 
     private void applySnapshot(OrderItem item, Position position) {
-        if (position.pricePerUnit() == null) {
+        if (position.pricePerUnit() == null || position.pricePerUnit().signum() <= 0) {
             throw new OrderRequestException(HttpStatus.CONFLICT, "MENU_POSITION_NOT_ORDERABLE",
                     "Для позиции меню не указана цена: " + position.id());
         }
