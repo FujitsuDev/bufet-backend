@@ -19,11 +19,13 @@ public class SecurityConfig {
     public SecurityFilterChain orderSecurityFilterChain(HttpSecurity http, JwtAuthenticationConverter authenticationConverter)
             throws Exception {
         return http
-                .securityMatcher("/client/my-orders", "/client/my-orders/**",
-                        "/seller/my-cafeteria/orders", "/seller/my-cafeteria/orders/**")
+                .securityMatcher("/client/my-orders", "/client/my-orders/**", "/admin/**", "/seller/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/admin/**").hasAuthority("ADMIN")
+                        .requestMatchers("/seller/**").hasAuthority("SELLER")
+                        .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter)))
                 .build();
     }

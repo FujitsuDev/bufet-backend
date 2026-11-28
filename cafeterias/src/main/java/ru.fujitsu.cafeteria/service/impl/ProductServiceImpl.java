@@ -4,6 +4,7 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -32,7 +33,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public void create(CreateProductDto dto) {
-        Category category = categoryRepository.getReferenceById(dto.getCategoryId());
+        Category category = categoryRepository.findById(dto.getCategoryId()).orElseThrow(EntityNotFoundException::new);
 
         repository.save(mapper.create(dto, category));
     }
@@ -42,7 +43,7 @@ public class ProductServiceImpl implements ProductService {
         Product product = repository.findById(id)
                 .orElseThrow(EntityNotFoundException::new);
 
-        Category category = categoryRepository.getReferenceById(dto.getCategoryId());
+        Category category = categoryRepository.findById(dto.getCategoryId()).orElseThrow(EntityNotFoundException::new);
 
         mapper.update(product, category, dto);
 
@@ -51,7 +52,11 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public void delete(Long id) {
-        repository.deleteById(id);
+        Product product = repository.findById(id).orElseThrow(EntityNotFoundException::new);
+        if (repository.hasMenuPositions(id)) {
+            throw new DataIntegrityViolationException("Product is used by menu positions");
+        }
+        repository.delete(product);
     }
 
     @Override

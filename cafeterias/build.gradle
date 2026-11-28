@@ -4,4 +4,16 @@ dependencies {
     implementation 'org.springframework.security:spring-security-core'
 
     implementation project(':common')
+
+    testImplementation project(':security')
+    testImplementation project(':users')
+    testImplementation 'org.springframework.boot:spring-boot-starter-security'
+    testImplementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-flyway'
+    testRuntimeOnly 'org.flywaydb:flyway-database-postgresql'
+}
+
+test {
+    systemProperty 'cafeteria.test.migrations', rootProject.file('app/src/main/resources/db/migration').absolutePath
 }

@@ -6,11 +6,12 @@ import ru.fujitsu.cafeteria.dto.cafeteria.CreateCafeteriaDto;
 import ru.fujitsu.cafeteria.dto.cafeteria.UpdateCafeteriaDto;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface CafeteriaService {
     List<Cafeteria> findAll();
 
-    void updateActiveState(Long id, boolean newActiveState);
+    void updateActiveState(UUID sellerId, boolean newActiveState);
 
     void changeSeller(Long id, ChangeSellerDto dto);
 

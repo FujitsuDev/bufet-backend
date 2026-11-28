@@ -2,6 +2,7 @@ package ru.fujitsu.cafeteria.controller.cafeteria.admin;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -26,7 +27,7 @@ public class AdminCategoriesController {
     )
     @PostMapping
     public void create(
-            @RequestBody CreateCategoryDto dto
+            @Valid @RequestBody CreateCategoryDto dto
     ) {
         service.create(dto);
     }
@@ -37,7 +38,7 @@ public class AdminCategoriesController {
     @PutMapping("{id}")
     public void update(
             @PathVariable(name = "id") Long id,
-            @RequestBody UpdateCategoryDto dto
+            @Valid @RequestBody UpdateCategoryDto dto
     ) {
         service.update(id, dto);
     }

@@ -22,8 +22,8 @@ import ru.fujitsu.cafeteria.dto.order.orderitem.CreateOrderItemDto;
 import ru.fujitsu.cafeteria.dto.order.orderitem.OrderItemDto;
 import ru.fujitsu.cafeteria.enumiration.OrderStatus;
 import ru.fujitsu.cafeteria.exception.InvalidOrderStatusUpdateException;
-import ru.fujitsu.cafeteria.exception.OrderRequestException;
 import ru.fujitsu.cafeteria.exception.OrderRequestException.StockShortage;
+import ru.fujitsu.cafeteria.exception.OrderRequestException;
 import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.service.OrderService;
 
@@ -302,7 +302,7 @@ class StockReservationIntegrationTest {
             jdbc.execute("INSERT INTO " + schema + ".products (id, category_id) VALUES (1, 1)");
             jdbc.execute("INSERT INTO " + schema + ".cafeterias (id) VALUES (1)");
             jdbc.execute("INSERT INTO " + schema + ".menu_positions"
-                    + " (id, product_id, cafeteria_id, available_count) VALUES (1, 1, 1, 2)");
+                    + " (id, product_id, cafeteria_id, available_count, price_per_unit) VALUES (1, 1, 1, 2, 1)");
             jdbc.update("INSERT INTO " + schema + ".orders"
                     + " (id, cafeteria_id, cafeteria_address, client_id, client_name, status)"
                     + " VALUES (1, 1, 'Office', ?, 'Client', 'PAID'), (2, 1, 'Office', ?, 'Client', 'DONE')",
