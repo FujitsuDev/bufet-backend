@@ -6,11 +6,16 @@ import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.fujitsu.cafeteria.dto.cafeteria.menuposition.CreateMenuPositionDto;
 import ru.fujitsu.cafeteria.dto.cafeteria.menuposition.UpdateMenuPositionDto;
-import ru.fujitsu.cafeteria.mapper.MenuPositionMapper;
+import ru.fujitsu.cafeteria.dto.product.ProductFilter;
+import ru.fujitsu.cafeteria.dto.product.ProductListDto;
+import ru.fujitsu.cafeteria.mapper.ProductMapper;
+import ru.fujitsu.cafeteria.service.ProductService;
 import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.service.MenuPositionService;
 
@@ -24,7 +29,13 @@ import ru.fujitsu.cafeteria.service.MenuPositionService;
 public class SellerMenuPositionsController {
 
     MenuPositionService service;
-    MenuPositionMapper mapper;
+    ProductService products;
+    ProductMapper productMapper;
+
+    @GetMapping("/catalog")
+    public Page<ProductListDto> getCatalog(ProductFilter filter, Pageable pageable) {
+        return products.getWithFilters(filter, pageable).map(productMapper::toListDto);
+    }
 
     @Operation(
             summary = "Создание позиции меню"

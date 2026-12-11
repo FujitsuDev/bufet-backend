@@ -6,6 +6,8 @@ import jakarta.persistence.LockModeType;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -30,6 +32,7 @@ import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.service.OrderService;
 import ru.fujitsu.cafeteria.service.ReservationService;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -50,6 +53,10 @@ public class OrderServiceImpl implements OrderService {
     ReservationService reservations;
     JdbcTemplate jdbc;
     EntityManager entityManager;
+
+    @NonFinal
+    @Value("${cafeteria.orders.bypass-payment:false}")
+    boolean bypassPayment;
 
     @Override
     public Page<Order> getWithPaginationBySeller(Pageable pageable, OrderFilter filter, UUID sellerId) {
@@ -107,6 +114,11 @@ public class OrderServiceImpl implements OrderService {
         repository.save(order);
         reservations.synchronize(order, items);
         order.addItems(items);
+        verifyTotal(dto.getExpectedTotal(), order);
+        if (bypassPayment) {
+            order.setPaymentBypassed(true);
+            transition(order, OrderStatus.PAID);
+        }
 
         return order;
     }
@@ -158,6 +170,7 @@ public class OrderServiceImpl implements OrderService {
         order.validateItemUpdate(newItems);
         reservations.synchronize(order, newItems);
         order.updateItemList(newItems);
+        verifyTotal(dto.getExpectedTotal(), order);
         entityManager.lock(order, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
     }
 
@@ -173,6 +186,13 @@ public class OrderServiceImpl implements OrderService {
         Order order = lockById(id);
         accessGuard.checkSeller(order, principal.getId());
         transition(order, OrderStatus.READY);
+    }
+
+    private void verifyTotal(BigDecimal expectedTotal, Order order) {
+        if (expectedTotal != null && expectedTotal.compareTo(order.getTotalPrice()) != 0) {
+            throw new OrderRequestException(HttpStatus.CONFLICT, "PRICE_CHANGED",
+                    "Сумма заказа изменилась. Проверьте актуальные цены и подтвердите заказ снова.");
+        }
     }
 
     private Order lockById(Long id) {

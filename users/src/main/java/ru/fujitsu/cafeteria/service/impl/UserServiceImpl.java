@@ -13,6 +13,7 @@ import ru.fujitsu.cafeteria.dto.CreateStaffUserDto;
 import ru.fujitsu.cafeteria.dto.UserCreateDto;
 import ru.fujitsu.cafeteria.dto.keycloak.KeycloakUserCreateDto;
 import ru.fujitsu.cafeteria.mapper.UserMapper;
+import ru.fujitsu.cafeteria.enumiration.Role;
 import ru.fujitsu.cafeteria.service.UserService;
 
 import java.util.Optional;
@@ -42,17 +43,24 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User createStaffUser(CreateStaffUserDto dto) {
-        UUID id = keycloakClient.createUser(
-                KeycloakUserCreateDto.builder()
-                        .username(dto.getUsername())
-                        .email(dto.getEmail())
-                        .firstName(dto.getFirstName())
-                        .lastName(dto.getLastName())
-                        .password(dto.getPassword())
-                        .role(dto.getRole())
-                        .build()
-        );
+        return createAccount(KeycloakUserCreateDto.builder()
+                .username(dto.getUsername())
+                .email(dto.getEmail())
+                .firstName(dto.getFirstName())
+                .lastName(dto.getLastName())
+                .password(dto.getPassword())
+                .role(dto.getRole())
+                .build());
+    }
 
+    @Override
+    public User registerClient(KeycloakUserCreateDto dto) {
+        dto.setRole(Role.CLIENT);
+        return createAccount(dto);
+    }
+
+    private User createAccount(KeycloakUserCreateDto dto) {
+        UUID id = keycloakClient.createUser(dto);
         try {
             User user = mapper.create(
                     UserCreateDto.builder()

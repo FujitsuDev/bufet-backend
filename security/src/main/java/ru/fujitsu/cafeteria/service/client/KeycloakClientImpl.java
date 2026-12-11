@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import ru.fujitsu.cafeteria.client.KeycloakClient;
 import ru.fujitsu.cafeteria.dto.keycloak.KeycloakUserCreateDto;
 import ru.fujitsu.cafeteria.exception.KeycloakClientException;
+import ru.fujitsu.cafeteria.exception.DuplicateKeycloakUserException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -61,6 +62,9 @@ public class KeycloakClientImpl implements KeycloakClient {
         }
 
         try (Response response = users().create(representation)) {
+            if (response.getStatus() == Response.Status.CONFLICT.getStatusCode()) {
+                throw new DuplicateKeycloakUserException(dto.getUsername());
+            }
             if (response.getStatus() != Response.Status.CREATED.getStatusCode()) {
                 String body = response.hasEntity() ? response.readEntity(String.class) : "";
                 throw new KeycloakClientException(

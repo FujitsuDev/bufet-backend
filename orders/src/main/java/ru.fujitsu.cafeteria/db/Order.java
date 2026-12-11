@@ -68,6 +68,9 @@ public class Order {
     @Setter(AccessLevel.NONE)
     BigDecimal totalPrice = BigDecimal.ZERO;
 
+    @Column(nullable = false)
+    boolean paymentBypassed;
+
     @OneToMany(
             mappedBy = "order",
             orphanRemoval = true,
@@ -126,7 +129,7 @@ public class Order {
     }
 
     public static void validateItems(List<OrderItem> items) {
-        if (items == null) {
+        if (items == null || items.isEmpty()) {
             throw new OrderRequestException(HttpStatus.BAD_REQUEST, "INVALID_ORDER_ITEM", "Укажите список позиций заказа");
         }
         Set<Long> products = new HashSet<>();
@@ -143,9 +146,9 @@ public class Order {
     }
 
     private void requireEditableItems() {
-        if (status != OrderStatus.NOT_PAID) {
+        if (status != OrderStatus.NOT_PAID && !(paymentBypassed && status == OrderStatus.PAID)) {
             throw new OrderRequestException(HttpStatus.CONFLICT, "ORDER_ITEMS_LOCKED",
-                    "Состав можно изменить только у неоплаченного заказа");
+                    "Состав заказа уже нельзя изменить");
         }
     }
 

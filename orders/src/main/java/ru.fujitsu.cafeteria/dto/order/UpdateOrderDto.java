@@ -7,6 +7,7 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import ru.fujitsu.cafeteria.dto.order.orderitem.OrderItemDto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @NoArgsConstructor
@@ -14,6 +15,8 @@ import java.util.List;
 @Setter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UpdateOrderDto {
+
+    BigDecimal expectedTotal;
 
     List<OrderItemDto> items;
 

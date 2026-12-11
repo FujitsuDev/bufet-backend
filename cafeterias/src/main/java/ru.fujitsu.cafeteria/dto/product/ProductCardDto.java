@@ -14,4 +14,8 @@ public class ProductCardDto {
     Long id;
 
     String name;
+
+    String pictureUrl;
+
+    String description;
 }

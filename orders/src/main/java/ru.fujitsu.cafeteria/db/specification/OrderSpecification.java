@@ -99,7 +99,7 @@ public class OrderSpecification {
         else if (pickupTimeFrom == null && pickupTimeTo != null) {
             predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get(Order.Fields.pickupTime), pickupTimeTo));
         }
-        else {
+        else if (pickupTimeFrom != null && pickupTimeTo != null) {
             predicates.add(criteriaBuilder.between(root.get(Order.Fields.pickupTime), pickupTimeFrom, pickupTimeTo));
         }
     }
