@@ -37,4 +37,10 @@ public class CafeteriaClientService implements CafeteriaClient {
                 repository.findById(id).orElseThrow(EntityNotFoundException::new)
         );
     }
+
+    @Override
+    public boolean hasSellerAccess(Long cafeteriaId, UUID sellerId) {
+        return repository.lockById(cafeteriaId).isPresent()
+                && repository.hasSeller(cafeteriaId, sellerId);
+    }
 }

@@ -74,9 +74,9 @@ class StockReservationIntegrationTest {
 
     @BeforeEach
     void seedMenu() {
-        jdbc.execute("TRUNCATE stock_reservations, order_items, orders, menu_positions, cafeterias, products, categories");
-        jdbc.update("INSERT INTO cafeterias (id, seller_id, address, is_active) VALUES (?, ?, 'Office', true)",
-                CAFETERIA, SELLER.getId());
+        jdbc.execute("TRUNCATE stock_reservations, order_items, orders, menu_positions, cafeteria_sellers, cafeterias, products, categories");
+        jdbc.update("INSERT INTO cafeterias (id, address, is_active) VALUES (?, 'Office', true)", CAFETERIA);
+        jdbc.update("INSERT INTO cafeteria_sellers (cafeteria_id, seller_id) VALUES (?, ?)", CAFETERIA, SELLER.getId());
         jdbc.execute("INSERT INTO categories (id, title) VALUES (1, 'Drinks')");
         jdbc.update("INSERT INTO products (id, category_id, name) VALUES (?, 1, 'Coffee'), (?, 1, 'Tea'), (?, 1, 'Water')",
                 COFFEE, TEA, WATER);
@@ -88,6 +88,20 @@ class StockReservationIntegrationTest {
     @AfterAll
     void dropTestSchema() {
         jdbc.execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
+    }
+
+    @Test
+    void twoAssignedSellersCanProcessTheSameOrder() {
+        var colleague = principal();
+        jdbc.update("INSERT INTO cafeteria_sellers (cafeteria_id, seller_id) VALUES (?, ?)", CAFETERIA, colleague.getId());
+        Long orderId = service.create(createRequest(item(COFFEE, 1)), CLIENT).getId();
+        service.markPaid(orderId);
+        service.accept(orderId, SELLER);
+        service.ready(orderId, colleague);
+        jdbc.update("DELETE FROM cafeteria_sellers WHERE seller_id=?", SELLER.getId());
+        assertError("FORBIDDEN", () -> service.handOver(orderId, SELLER));
+        service.handOver(orderId, colleague);
+        assertThat(service.findById(orderId).getStatus()).isEqualTo(OrderStatus.DONE);
     }
 
     @Test

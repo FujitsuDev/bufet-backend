@@ -22,7 +22,7 @@ public class OrderAccessGuard {
     }
 
     public void checkSeller(Order order, UUID sellerId) {
-        if (sellerId == null || !sellerId.equals(cafeterias.getInfoById(order.getCafeteriaId()).getSellerId())) {
+        if (sellerId == null || !cafeterias.hasSellerAccess(order.getCafeteriaId(), sellerId)) {
             throw forbidden();
         }
     }

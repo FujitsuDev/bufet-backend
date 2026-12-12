@@ -25,4 +25,6 @@ public class UserResponseDto {
 
     Role role;
 
+    boolean enabled;
+
 }

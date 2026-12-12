@@ -22,8 +22,10 @@ import org.springframework.web.context.WebApplicationContext;
 import ru.fujitsu.cafeteria.client.KeycloakClient;
 import ru.fujitsu.cafeteria.config.SecurityConfig;
 import ru.fujitsu.cafeteria.db.Cafeteria;
+import ru.fujitsu.cafeteria.db.User;
 import ru.fujitsu.cafeteria.dto.cafeteria.ChangeSellerDto;
 import ru.fujitsu.cafeteria.dto.product.ProductFilter;
+import ru.fujitsu.cafeteria.enumiration.Role;
 import ru.fujitsu.cafeteria.security.converter.JwtAuthenticationConverter;
 import ru.fujitsu.cafeteria.service.*;
 
@@ -82,9 +84,17 @@ class CafeteriasIntegrationTest {
     @BeforeEach
     void seed() {
         reset(keycloak, users, decoder);
+        for (var id : List.of(A, B, C)) {
+            var seller = new User();
+            seller.setId(id);
+            seller.setRole(Role.SELLER);
+            seller.setUsername("seller");
+            when(users.lockAccount(id)).thenReturn(Optional.of(seller));
+        }
         http = webAppContextSetup(context).apply(springSecurity()).build();
-        jdbc.execute("TRUNCATE stock_reservations, order_items, orders, menu_positions, cafeterias, products, categories, seller_assignment_outbox");
-        jdbc.update("INSERT INTO cafeterias (id, seller_id, title, address, is_active) VALUES (1, ?, 'Open', 'Office', true), (2, null, 'Closed', 'Home', false)", A);
+        jdbc.execute("TRUNCATE stock_reservations, order_items, orders, menu_positions, cafeteria_sellers, cafeterias, products, categories, seller_assignment_outbox");
+        jdbc.execute("INSERT INTO cafeterias (id, title, address, is_active) VALUES (1, 'Open', 'Office', true), (2, 'Closed', 'Home', false)");
+        jdbc.update("INSERT INTO cafeteria_sellers (cafeteria_id, seller_id) VALUES (1, ?)", A);
         jdbc.execute("INSERT INTO categories (id, title) VALUES (1, 'Drinks')");
         jdbc.execute("ALTER TABLE categories ALTER COLUMN id RESTART WITH 100");
         jdbc.execute("INSERT INTO products (id, category_id, name) VALUES (1, 1, 'Coffee'), (2, 1, 'Tea')");
@@ -182,6 +192,51 @@ class CafeteriasIntegrationTest {
     }
 
     @Test
+    void adminListIncludesClosedCafeteriaAndAssignedSeller() throws Exception {
+        token("admin", B, "ADMIN", null);
+        token("client", C, "CLIENT", null);
+        var seller = users.lockAccount(A).orElseThrow();
+        when(users.findByIds(List.of(A))).thenReturn(List.of(seller));
+
+        http.perform(get("/admin/cafeterias")).andExpect(status().isUnauthorized());
+        http.perform(get("/admin/cafeterias").header("Authorization", "Bearer client"))
+                .andExpect(status().isForbidden());
+        http.perform(get("/admin/cafeterias").header("Authorization", "Bearer admin"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("Closed"))
+                .andExpect(jsonPath("$[0].active").value(false))
+                .andExpect(jsonPath("$[1].sellers[0].id").value(A.toString()))
+                .andExpect(jsonPath("$[1].sellers[0].username").value("seller"));
+    }
+
+    @Test
+    void multipleSellersShareAccessAndMovingOneKeepsTheRest() throws Exception {
+        token("admin", UUID.randomUUID(), "ADMIN", null);
+        token("seller-a", A, "SELLER", null);
+        token("seller-b", B, "SELLER", null);
+
+        http.perform(put("/admin/cafeterias/1/sellers").header("Authorization", "Bearer admin")
+                .contentType("application/json").content("""
+                        {"sellerIds":["%s","%s"]}
+                        """.formatted(A, B))).andExpect(status().isOk());
+        for (String token : List.of("seller-a", "seller-b")) {
+            http.perform(get("/seller/my-cafeteria").header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(1));
+        }
+        when(users.findByIds(any())).thenReturn(List.of());
+        http.perform(get("/admin/cafeterias").header("Authorization", "Bearer admin"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[1].sellers.length()").value(2));
+        http.perform(patch("/admin/cafeterias/1/remove-seller").header("Authorization", "Bearer admin"))
+                .andExpect(status().isConflict());
+        cafeterias.replaceSellers(2L, Set.of(B));
+        assertThat(jdbc.queryForObject("SELECT cafeteria_id FROM cafeteria_sellers WHERE seller_id=?", Long.class, B)).isEqualTo(2L);
+        assertThat(sellerIds(1L)).containsExactly(A);
+        cafeterias.replaceSellers(1L, Set.of());
+        http.perform(get("/seller/my-cafeteria").header("Authorization", "Bearer seller-a"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void retriesKeycloakFailureAndResolvesLatestAssignment() {
         cafeterias.changeSeller(1L, seller(B));
         doThrow(new IllegalStateException("offline")).when(keycloak).setUserCafeteriaId(B, 1L);
@@ -202,7 +257,7 @@ class CafeteriasIntegrationTest {
             cafeterias.changeSeller(1L, seller(B));
             tx.setRollbackOnly();
         });
-        assertThat(jdbc.queryForObject("SELECT seller_id FROM cafeterias WHERE id=1", UUID.class)).isEqualTo(A);
+        assertThat(sellerIds(1L)).containsExactly(A);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM seller_assignment_outbox", Integer.class)).isZero();
         verifyNoInteractions(keycloak);
     }
@@ -223,7 +278,7 @@ class CafeteriasIntegrationTest {
             start.countDown(); first.get(10, TimeUnit.SECONDS); second.get(10, TimeUnit.SECONDS);
         }
         for (UUID id : List.of(A, B, C)) delivery.deliver(id);
-        UUID current = jdbc.queryForObject("SELECT seller_id FROM cafeterias WHERE id=1", UUID.class);
+        UUID current = sellerIds(1L).getFirst();
         assertThat(external).containsOnly(entry(current, 1L));
     }
 
@@ -239,9 +294,13 @@ class CafeteriasIntegrationTest {
         jdbc.execute("INSERT INTO stock_reservations (order_id, menu_position_id, quantity, state, created_at, updated_at) VALUES (1,1,1,'ACTIVE',now(),now())");
         http.perform(delete("/admin/cafeterias/1").header("Authorization", "Bearer admin"))
                 .andExpect(status().isConflict());
-        assertThat(jdbc.queryForObject("SELECT seller_id FROM cafeterias WHERE id=1", UUID.class)).isEqualTo(A);
+        assertThat(sellerIds(1L)).containsExactly(A);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM seller_assignment_outbox", Integer.class)).isZero();
         verifyNoInteractions(keycloak);
+    }
+
+    private List<UUID> sellerIds(Long id) {
+        return jdbc.queryForList("SELECT seller_id FROM cafeteria_sellers WHERE cafeteria_id=?", UUID.class, id);
     }
 
     private static ChangeSellerDto seller(UUID id) {
