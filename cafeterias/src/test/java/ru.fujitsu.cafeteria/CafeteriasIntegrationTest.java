@@ -6,10 +6,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -28,7 +32,14 @@ import ru.fujitsu.cafeteria.dto.product.ProductFilter;
 import ru.fujitsu.cafeteria.enumiration.Role;
 import ru.fujitsu.cafeteria.security.converter.JwtAuthenticationConverter;
 import ru.fujitsu.cafeteria.service.*;
+import ru.fujitsu.cafeteria.storage.ProductImageException;
+import ru.fujitsu.cafeteria.storage.ProductImageStorage;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -40,8 +51,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup;
 
 @SpringBootTest(classes = CafeteriasIntegrationTest.Application.class,
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.open-in-view=false",
-                "cafeteria.seller-sync.enabled=false"})
+                "cafeteria.seller-sync.enabled=false", "spring.servlet.multipart.max-file-size=5MB",
+                "spring.servlet.multipart.max-request-size=6MB"})
 @EnabledIfEnvironmentVariable(named = "CAFETERIA_TEST_DATABASE_URL", matches = "jdbc:postgresql:.+")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CafeteriasIntegrationTest {
@@ -65,9 +78,11 @@ class CafeteriasIntegrationTest {
     @Autowired SellerAssignmentOutbox outbox;
     @Autowired PlatformTransactionManager transactions;
     @Autowired WebApplicationContext context;
+    @LocalServerPort int port;
     @MockitoBean KeycloakClient keycloak;
     @MockitoBean UserService users;
     @MockitoBean JwtDecoder decoder;
+    @MockitoBean ProductImageStorage imageStorage;
     MockMvc http;
 
     @DynamicPropertySource
@@ -101,6 +116,7 @@ class CafeteriasIntegrationTest {
         jdbc.execute("INSERT INTO categories (id, title) VALUES (1, 'Drinks')");
         jdbc.execute("ALTER TABLE categories ALTER COLUMN id RESTART WITH 100");
         jdbc.execute("INSERT INTO products (id, category_id, name) VALUES (1, 1, 'Coffee'), (2, 1, 'Tea')");
+        jdbc.execute("SELECT setval('product_id_seq', 100, false)");
         jdbc.execute("INSERT INTO menu_positions (id, product_id, cafeteria_id, available_count, price_per_unit) VALUES (1, 1, 1, 5, 10)");
         jdbc.execute("SELECT setval('menu_position_id_seq', 100, false)");
     }
@@ -140,6 +156,163 @@ class CafeteriasIntegrationTest {
         http.perform(patch("/seller/my-cafeteria/switch-status?newActiveState=false")
                 .header("Authorization", "Bearer seller")).andExpect(status().isOk());
         assertThat(jdbc.queryForObject("SELECT is_active FROM cafeterias WHERE id=1", Boolean.class)).isFalse();
+    }
+
+    @Test
+    void createsAndReplacesProductImagesWhilePreservingJsonCompatibility() throws Exception {
+        token("admin", B, "ADMIN", null);
+        var image = new ProductImageStorage.StoredImage("products/new.png", "https://images.example.test/new.png");
+        var createdImage = new ProductImageStorage.StoredImage("products/lime.png", "https://images.example.test/lime.png");
+        when(imageStorage.upload(any())).thenReturn(image, createdImage);
+
+        http.perform(multipart("/admin/products").file(productPart(1, "Water"))
+                        .header("Authorization", "Bearer admin"))
+                .andExpect(status().isOk());
+        assertThat(pictureUrl(100)).isNull();
+
+        http.perform(post("/admin/products").header("Authorization", "Bearer admin")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"categoryId":1,"name":"Soda","pictureUrl":"https://external.test/image"}
+                                """))
+                .andExpect(status().isOk());
+        assertThat(pictureUrl(101)).isEqualTo("https://external.test/image");
+
+        http.perform(multipart(HttpMethod.PUT, "/admin/products/101").file(productPart(1, "Soft drink"))
+                        .header("Authorization", "Bearer admin"))
+                .andExpect(status().isOk());
+        assertThat(pictureUrl(101)).isEqualTo("https://external.test/image");
+        verifyNoInteractions(imageStorage);
+
+        http.perform(multipart(HttpMethod.PUT, "/admin/products/101").file(productPart(1, "Soft drink")).file(imagePart())
+                        .header("Authorization", "Bearer admin"))
+                .andExpect(status().isOk());
+        assertThat(pictureUrl(101)).isEqualTo(image.url());
+
+        http.perform(multipart("/admin/products").file(productPart(1, "Lime soda")).file(imagePart())
+                        .header("Authorization", "Bearer admin"))
+                .andExpect(status().isOk());
+        assertThat(pictureUrl(102)).isEqualTo(createdImage.url());
+        verify(imageStorage, times(2)).upload(any());
+        verify(imageStorage, never()).delete(any());
+
+        http.perform(put("/admin/products/101").header("Authorization", "Bearer admin")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"categoryId":1,"name":"Soda","pictureUrl":"https://external.test/other"}
+                                """))
+                .andExpect(status().isOk());
+        assertThat(pictureUrl(101)).isEqualTo("https://external.test/other");
+    }
+
+    @Test
+    void rejectsInvalidRequestsBeforeStorage() throws Exception {
+        token("client", B, "CLIENT", null);
+        token("admin", B, "ADMIN", null);
+
+        http.perform(multipart("/admin/products").file(productPart(1, "Water")).file(imagePart())
+                        .header("Authorization", "Bearer client"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.detail").value("Admin role is required"));
+        http.perform(multipart("/admin/products").file(imagePart())
+                        .header("Authorization", "Bearer admin"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").isString());
+        http.perform(multipart("/admin/products").file(productPart(1, "")).file(imagePart())
+                        .header("Authorization", "Bearer admin"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").isString());
+        http.perform(multipart("/admin/products").file(productPart(9, "Water")).file(imagePart())
+                        .header("Authorization", "Bearer admin"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Product category 9 does not exist"));
+        http.perform(multipart(HttpMethod.PUT, "/admin/products/900").file(productPart(1, "Water")).file(imagePart())
+                        .header("Authorization", "Bearer admin"))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").isString());
+        verifyNoInteractions(imageStorage);
+    }
+
+    @Test
+    void reportsOversizedMultipartAsProblemDetailBeforeControllerMapping() throws Exception {
+        token("admin", B, "ADMIN", null);
+        String header = "--limit-test\r\n"
+                + "Content-Disposition: form-data; name=\"image\"; filename=\"large.png\"\r\n"
+                + "Content-Type: image/png\r\n\r\n";
+        var body = HttpRequest.BodyPublishers.concat(
+                HttpRequest.BodyPublishers.ofString(header),
+                HttpRequest.BodyPublishers.ofByteArray(new byte[5 * 1024 * 1024 + 1]),
+                HttpRequest.BodyPublishers.ofString("\r\n--limit-test--\r\n"));
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/admin/products"))
+                .header("Authorization", "Bearer admin")
+                .header("Content-Type", "multipart/form-data; boundary=limit-test")
+                .POST(body)
+                .build();
+
+        try (var client = HttpClient.newHttpClient()) {
+            var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            assertThat(response.statusCode()).isEqualTo(413);
+            assertThat(response.headers().firstValue("Content-Type")).contains("application/problem+json");
+            assertThat(response.body()).contains("IMAGE_TOO_LARGE", "Image must be at most 5 MiB");
+        }
+        verifyNoInteractions(imageStorage);
+    }
+
+    @Test
+    void storageFailureLeavesProductUnchanged() throws Exception {
+        token("admin", B, "ADMIN", null);
+        var unavailable = mock(ProductImageException.class);
+        when(unavailable.reason()).thenReturn(ProductImageException.Reason.STORAGE_UNAVAILABLE);
+        when(unavailable.getMessage()).thenReturn("Image storage is temporarily unavailable");
+        when(imageStorage.upload(any())).thenThrow(unavailable);
+        jdbc.update("UPDATE products SET picture_url = ? WHERE id = 1", "https://images.example.test/original.png");
+
+        http.perform(multipart(HttpMethod.PUT, "/admin/products/1").file(productPart(1, "Water")).file(imagePart())
+                        .header("Authorization", "Bearer admin"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail").value("Image storage is temporarily unavailable"));
+        assertThat(pictureUrl(1)).isEqualTo("https://images.example.test/original.png");
+        assertThat(jdbc.queryForObject("SELECT name FROM products WHERE id = 1", String.class)).isEqualTo("Coffee");
+    }
+
+    @Test
+    void removesUploadedImageAfterDatabaseWriteFails() throws Exception {
+        token("admin", B, "ADMIN", null);
+        var image = new ProductImageStorage.StoredImage("products/new.png", "https://images.example.test/new.png");
+        when(imageStorage.upload(any())).thenReturn(image);
+        jdbc.execute("SELECT setval('product_id_seq', 1, false)");
+
+        http.perform(multipart("/admin/products").file(productPart(1, "Water")).file(imagePart())
+                        .header("Authorization", "Bearer admin"))
+                .andExpect(status().isConflict());
+        verify(imageStorage).delete(image);
+        assertThat(pictureUrl(1)).isNull();
+    }
+
+    @Test
+    void documentsMultipartAndJsonOnBothProductOperations() throws Exception {
+        var docs = http.perform(get("/v3/api-docs")).andExpect(status().isOk());
+        for (String operation : List.of("['/admin/products'].post", "['/admin/products/{id}'].put")) {
+            String content = "$.paths" + operation + ".requestBody.content";
+            docs.andExpect(jsonPath(content + "['application/json'].schema").exists())
+                    .andExpect(jsonPath(content + "['multipart/form-data'].schema").exists())
+                    .andExpect(jsonPath(content + "['multipart/form-data'].encoding.product.contentType")
+                            .value("application/json"));
+        }
+        docs.andExpect(jsonPath("$.components.schemas.ProductImageForm.required[0]").value("product"))
+                .andExpect(jsonPath("$.components.schemas.ProductImageForm.properties.image.format").value("binary"))
+                .andExpect(jsonPath("$.components.schemas.ProductImageForm.properties.image.description")
+                        .value("JPEG, PNG или WebP. До 5 МиБ и 25 мегапикселей."));
+    }
+
+    private MockMultipartFile productPart(long categoryId, String name) {
+        String json = """
+                {"categoryId":%d,"name":"%s","pictureUrl":"https://external.test/ignored"}
+                """.formatted(categoryId, name);
+        return new MockMultipartFile("product", "", MediaType.APPLICATION_JSON_VALUE, json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private MockMultipartFile imagePart() {
+        return new MockMultipartFile("image", "file.png", MediaType.IMAGE_PNG_VALUE, new byte[]{1, 2, 3});
+    }
+
+    private String pictureUrl(long id) {
+        return jdbc.queryForObject("SELECT picture_url FROM products WHERE id = ?", String.class, id);
     }
 
     @Test
