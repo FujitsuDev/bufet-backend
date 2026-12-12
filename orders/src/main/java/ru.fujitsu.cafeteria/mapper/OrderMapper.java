@@ -21,6 +21,7 @@ public interface OrderMapper {
     List<OrderSellerDto> toSellerDtos(List<Order> entities);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "paymentBypassed", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "idempotencyKey", ignore = true)
     @Mapping(target = "cafeteriaId", source = "dto.cafeteriaId")

@@ -15,7 +15,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import ru.fujitsu.cafeteria.client.KeycloakClient;
 import ru.fujitsu.cafeteria.dto.keycloak.KeycloakUserCreateDto;
+import ru.fujitsu.cafeteria.enumiration.Role;
 import ru.fujitsu.cafeteria.exception.KeycloakClientException;
+import ru.fujitsu.cafeteria.exception.DuplicateKeycloakUserException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -61,6 +63,9 @@ public class KeycloakClientImpl implements KeycloakClient {
         }
 
         try (Response response = users().create(representation)) {
+            if (response.getStatus() == Response.Status.CONFLICT.getStatusCode()) {
+                throw new DuplicateKeycloakUserException(dto.getUsername());
+            }
             if (response.getStatus() != Response.Status.CREATED.getStatusCode()) {
                 String body = response.hasEntity() ? response.readEntity(String.class) : "";
                 throw new KeycloakClientException(
@@ -87,6 +92,26 @@ public class KeycloakClientImpl implements KeycloakClient {
             users().get(userId.toString()).remove();
         } catch (NotFoundException e) {
             log.warn("User {} is already absent in Keycloak", userId);
+        }
+    }
+
+    @Override
+    public void updateAccount(UUID userId, Role role, boolean enabled) {
+        UserResource user = users().get(userId.toString());
+        UserRepresentation representation = user.toRepresentation();
+        Map<String, List<String>> attributes = representation.getAttributes() == null
+                ? new HashMap<>()
+                : new HashMap<>(representation.getAttributes());
+        if (role != null) {
+            attributes.put(ROLE_ATTRIBUTE, List.of(role.name()));
+        }
+        representation.setAttributes(attributes);
+        representation.setEnabled(enabled);
+        user.update(representation);
+        try {
+            user.logout();
+        } catch (RuntimeException e) {
+            log.warn("Failed to close Keycloak sessions for user {}", userId, e);
         }
     }
 

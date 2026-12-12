@@ -17,6 +17,9 @@ import java.math.BigDecimal;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UpdateMenuPositionDto {
     @PositiveOrZero
+    Long expectedVersion;
+
+    @PositiveOrZero
     Integer availableCount;
 
     @DecimalMin(value = "0", inclusive = false)

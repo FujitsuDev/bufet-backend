@@ -1,0 +1,3 @@
+ALTER TABLE users
+    ADD COLUMN enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN session_invalidated_at TIMESTAMPTZ;

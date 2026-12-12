@@ -7,6 +7,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.web.server.ResponseStatusException;
 import ru.fujitsu.cafeteria.client.KeycloakClient;
 import ru.fujitsu.cafeteria.db.User;
 import ru.fujitsu.cafeteria.db.repository.UserRepository;
@@ -16,12 +17,14 @@ import ru.fujitsu.cafeteria.dto.keycloak.KeycloakUserCreateDto;
 import ru.fujitsu.cafeteria.enumiration.Role;
 import ru.fujitsu.cafeteria.mapper.UserMapper;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -105,6 +108,49 @@ class UserServiceImplTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
 
         verify(keycloakClient).deleteUser(keycloakId);
+    }
+
+    @Test
+    void blockingAnAccountPreservesItsRoleAndRevokesItsSession() {
+        UUID id = UUID.randomUUID();
+        User user = new User();
+        user.setRole(Role.SELLER);
+        when(repository.lockById(id)).thenReturn(Optional.of(user));
+
+        User blocked = service.updateAccess(id, null, false, UUID.randomUUID());
+
+        assertThat(blocked.isEnabled()).isFalse();
+        assertThat(blocked.getRole()).isEqualTo(Role.SELLER);
+        assertThat(blocked.getSessionInvalidatedAt()).isNotNull();
+        verify(repository).flush();
+        verify(keycloakClient).updateAccount(id, Role.SELLER, false);
+    }
+
+    @Test
+    void changingRoleKeepsAnAccountBlocked() {
+        UUID id = UUID.randomUUID();
+        User user = new User();
+        user.setRole(Role.CLIENT);
+        user.setEnabled(false);
+        when(repository.lockById(id)).thenReturn(Optional.of(user));
+
+        User updated = service.updateAccess(id, Role.SELLER, null, UUID.randomUUID());
+
+        assertThat(updated.getRole()).isEqualTo(Role.SELLER);
+        assertThat(updated.isEnabled()).isFalse();
+        verify(keycloakClient).updateAccount(id, Role.SELLER, false);
+    }
+
+    @Test
+    void administratorCannotRevokeOwnAccess() {
+        UUID id = UUID.randomUUID();
+
+        assertThatThrownBy(() -> service.updateAccess(id, Role.CLIENT, null, id))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.updateAccess(id, null, false, id))
+                .isInstanceOf(ResponseStatusException.class);
+
+        verifyNoInteractions(repository, keycloakClient);
     }
 
     private CreateStaffUserDto staffDto(Role role) {

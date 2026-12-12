@@ -6,7 +6,9 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.FieldNameConstants;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -39,12 +41,15 @@ public class Cafeteria {
     )
     List<MenuPosition> menuPositions = new ArrayList<>();
 
-    @Column(unique = true)
-    UUID sellerId;
+    @ElementCollection
+    @CollectionTable(name = "cafeteria_sellers", joinColumns = @JoinColumn(name = "cafeteria_id"))
+    @Column(name = "seller_id", nullable = false, unique = true)
+    Set<UUID> sellerIds = new HashSet<>();
 
     String title;
 
     String address;
 
     boolean isActive = true;
+    boolean onBreak;
 }

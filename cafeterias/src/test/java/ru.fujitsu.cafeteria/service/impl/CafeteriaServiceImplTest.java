@@ -7,12 +7,16 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.server.ResponseStatusException;
 import ru.fujitsu.cafeteria.db.Cafeteria;
+import ru.fujitsu.cafeteria.db.User;
 import ru.fujitsu.cafeteria.db.repository.CafeteriaRepository;
 import ru.fujitsu.cafeteria.dto.cafeteria.ChangeSellerDto;
 import ru.fujitsu.cafeteria.mapper.CafeteriaMapper;
+import ru.fujitsu.cafeteria.enumiration.Role;
 import ru.fujitsu.cafeteria.service.SellerAssignmentOutbox;
 import ru.fujitsu.cafeteria.service.SellerCafeteriaAccess;
+import ru.fujitsu.cafeteria.service.UserService;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -43,6 +47,9 @@ class CafeteriaServiceImplTest {
     @Mock
     SellerCafeteriaAccess sellerAccess;
 
+    @Mock
+    UserService users;
+
     @InjectMocks
     CafeteriaServiceImpl service;
 
@@ -52,10 +59,11 @@ class CafeteriaServiceImplTest {
         Cafeteria cafeteria = cafeteria(1L, null);
         when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria));
         when(repository.lockBySellerId(sellerId)).thenReturn(Optional.empty());
+        allowSeller(sellerId);
 
         service.changeSeller(1L, changeSellerDto(sellerId));
 
-        assertThat(cafeteria.getSellerId()).isEqualTo(sellerId);
+        assertThat(cafeteria.getSellerIds()).containsExactly(sellerId);
         verify(repository).flush();
         verify(outbox).enqueue(sellerId);
 
@@ -68,10 +76,11 @@ class CafeteriaServiceImplTest {
         Cafeteria cafeteria = cafeteria(1L, previousSellerId);
         when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria));
         when(repository.lockBySellerId(newSellerId)).thenReturn(Optional.empty());
+        allowSeller(newSellerId);
 
         service.changeSeller(1L, changeSellerDto(newSellerId));
 
-        assertThat(cafeteria.getSellerId()).isEqualTo(newSellerId);
+        assertThat(cafeteria.getSellerIds()).containsExactly(newSellerId);
 
         InOrder keycloakCalls = inOrder(outbox);
         keycloakCalls.verify(outbox).enqueue(newSellerId);
@@ -86,11 +95,12 @@ class CafeteriaServiceImplTest {
         Cafeteria newCafeteria = cafeteria(2L, null);
         when(repository.lockById(2L)).thenReturn(Optional.of(newCafeteria));
         when(repository.lockBySellerId(sellerId)).thenReturn(Optional.of(previousCafeteria));
+        allowSeller(sellerId);
 
         service.changeSeller(2L, changeSellerDto(sellerId));
 
-        assertThat(previousCafeteria.getSellerId()).isNull();
-        assertThat(newCafeteria.getSellerId()).isEqualTo(sellerId);
+        assertThat(previousCafeteria.getSellerIds()).isEmpty();
+        assertThat(newCafeteria.getSellerIds()).containsExactly(sellerId);
         verify(repository, atLeastOnce()).flush();
         verify(outbox).enqueue(sellerId);
 
@@ -118,7 +128,7 @@ class CafeteriaServiceImplTest {
 
         service.changeSeller(1L, changeSellerDto(null));
 
-        assertThat(cafeteria.getSellerId()).isNull();
+        assertThat(cafeteria.getSellerIds()).isEmpty();
         verify(outbox).enqueue(previousSellerId);
 
     }
@@ -141,7 +151,7 @@ class CafeteriaServiceImplTest {
 
         service.removeSeller(1L);
 
-        assertThat(cafeteria.getSellerId()).isNull();
+        assertThat(cafeteria.getSellerIds()).isEmpty();
         verify(repository).flush();
         verify(outbox).enqueue(sellerId);
 
@@ -154,7 +164,7 @@ class CafeteriaServiceImplTest {
 
         service.removeSeller(1L);
 
-        assertThat(cafeteria.getSellerId()).isNull();
+        assertThat(cafeteria.getSellerIds()).isEmpty();
         verify(repository, never()).flush();
         verify(outbox, never()).enqueue(any());
     }
@@ -205,13 +215,50 @@ class CafeteriaServiceImplTest {
     @Test
     void listsOnlyActiveCafeterias() {
         service.findAll();
-        verify(repository).findAllByIsActiveTrue();
+        verify(repository).findAll(org.springframework.data.domain.Sort.by("id"));
+    }
+
+    @Test
+    void adminListIncludesClosedCafeterias() {
+        service.findAllForAdmin();
+        verify(repository).findAllByOrderByTitleAscIdAsc();
+    }
+
+    @Test
+    void doesNotMoveOrReplaceSellerWhenAccountIsBlockedOrHasAnotherRole() {
+        var sellerId = UUID.randomUUID();
+        var previousSellerId = UUID.randomUUID();
+        var cafeteria = cafeteria(1L, previousSellerId);
+        var user = new User();
+        user.setRole(Role.SELLER);
+        user.setEnabled(false);
+        when(repository.lockById(1L)).thenReturn(Optional.of(cafeteria));
+        when(users.lockAccount(sellerId)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> service.changeSeller(1L, changeSellerDto(sellerId)))
+                .isInstanceOf(ResponseStatusException.class);
+        user.setRole(Role.CLIENT);
+        user.setEnabled(true);
+        assertThatThrownBy(() -> service.changeSeller(1L, changeSellerDto(sellerId)))
+                .isInstanceOf(ResponseStatusException.class);
+
+        assertThat(cafeteria.getSellerIds()).containsExactly(previousSellerId);
+        verify(repository, never()).lockBySellerId(any());
+        verify(outbox, never()).enqueue(any());
+    }
+
+    private void allowSeller(UUID sellerId) {
+        var user = new User();
+        user.setRole(Role.SELLER);
+        when(users.lockAccount(sellerId)).thenReturn(Optional.of(user));
     }
 
     private Cafeteria cafeteria(Long id, UUID sellerId) {
         Cafeteria cafeteria = new Cafeteria();
         cafeteria.setId(id);
-        cafeteria.setSellerId(sellerId);
+        if (sellerId != null) {
+            cafeteria.getSellerIds().add(sellerId);
+        }
         return cafeteria;
     }
 

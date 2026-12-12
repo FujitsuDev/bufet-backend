@@ -49,6 +49,10 @@ public class MenuPositionServiceImpl implements MenuPositionService {
         MenuPosition menuPosition = repository.findByIdAndCafeteriaId(menuPositionId, cafeteriaId)
                 .orElseThrow(EntityNotFoundException::new);
 
+        if (dto.getExpectedVersion() != null && !dto.getExpectedVersion().equals(menuPosition.getVersion())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT, "Menu position changed; reload before editing");
+        }
         mapper.update(menuPosition, dto);
 
         repository.save(menuPosition);

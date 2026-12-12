@@ -7,6 +7,10 @@ import java.util.stream.Stream;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import static org.mockito.Mockito.verifyNoInteractions;
 import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -25,6 +29,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,12 +40,28 @@ class AdminUserControllerTest {
     MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new AdminUserController(service, mapper))
             .setValidator(validator())
+            .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver())
             .build();
 
     private static LocalValidatorFactoryBean validator() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
         return validator;
+    }
+
+    @Test
+    void listBindsSearchFiltersAndPagination() throws Exception {
+        var pageable = PageRequest.of(1, 25, Sort.by("username"));
+        when(service.search("Иван", Role.CLIENT, false, pageable)).thenReturn(Page.empty(pageable));
+
+        mockMvc.perform(get("/admin/users")
+                        .param("query", "Иван")
+                        .param("role", "CLIENT")
+                        .param("enabled", "false")
+                        .param("page", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty())
+                .andExpect(jsonPath("$.page.number").value(1));
     }
 
     @Test

@@ -8,4 +8,6 @@ public interface CafeteriaClient {
     CafeteriaShareDto getInfoBySellerId(UUID sellerId);
 
     CafeteriaShareDto getInfoById(Long id);
+
+    boolean hasSellerAccess(Long cafeteriaId, UUID sellerId);
 }

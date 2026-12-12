@@ -9,6 +9,7 @@ import ru.fujitsu.cafeteria.dto.order.orderitem.OrderItemDto;
 import ru.fujitsu.cafeteria.enumiration.OrderStatus;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.List;
 
 @NoArgsConstructor
@@ -25,6 +26,10 @@ public class OrderClientDto {
     LocalDateTime pickupTime;
 
     OrderStatus status;
+
+    BigDecimal totalPrice;
+
+    boolean paymentBypassed;
 
     List<OrderItemDto> items;
 }

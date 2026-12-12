@@ -26,8 +26,10 @@ import ru.fujitsu.cafeteria.exception.OrderRequestException.StockShortage;
 import ru.fujitsu.cafeteria.exception.OrderRequestException;
 import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
 import ru.fujitsu.cafeteria.service.OrderService;
+import ru.fujitsu.cafeteria.service.SellerShiftService;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -61,6 +63,8 @@ class StockReservationIntegrationTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    @Autowired SellerShiftService shifts;
+
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", () -> System.getenv("CAFETERIA_TEST_DATABASE_URL"));
@@ -74,9 +78,15 @@ class StockReservationIntegrationTest {
 
     @BeforeEach
     void seedMenu() {
-        jdbc.execute("TRUNCATE stock_reservations, order_items, orders, menu_positions, cafeterias, products, categories");
-        jdbc.update("INSERT INTO cafeterias (id, seller_id, address, is_active) VALUES (?, ?, 'Office', true)",
-                CAFETERIA, SELLER.getId());
+        jdbc.execute("TRUNCATE stock_reservations, order_items, orders, menu_positions, seller_shifts, cafeteria_sellers, cafeterias, products, categories");
+        jdbc.update("INSERT INTO cafeterias (id, address, is_active) VALUES (?, 'Office', true)", CAFETERIA);
+        jdbc.update("INSERT INTO cafeteria_sellers (cafeteria_id, seller_id) VALUES (?, ?)", CAFETERIA, SELLER.getId());
+        jdbc.update("""
+                INSERT INTO users (id, username, email, first_name, last_name, role)
+                VALUES (?, 'shift-seller', 'shift-seller@example.test', 'Test', 'Seller', 'SELLER')
+                ON CONFLICT (id) DO NOTHING
+                """, SELLER.getId());
+        shifts.open(SELLER.getId(), Instant.now().minusSeconds(60), Instant.now().plusSeconds(3600));
         jdbc.execute("INSERT INTO categories (id, title) VALUES (1, 'Drinks')");
         jdbc.update("INSERT INTO products (id, category_id, name) VALUES (?, 1, 'Coffee'), (?, 1, 'Tea'), (?, 1, 'Water')",
                 COFFEE, TEA, WATER);
@@ -88,6 +98,40 @@ class StockReservationIntegrationTest {
     @AfterAll
     void dropTestSchema() {
         jdbc.execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
+    }
+
+    @Test
+    void pauseAndLastShiftBlockNewOrdersButPreserveExistingOrders() {
+        Long orderId = service.create(createRequest(item(COFFEE, 1)), CLIENT).getId();
+        shifts.setBreak(SELLER.getId(), true);
+        assertError("CAFETERIA_INACTIVE", () -> service.create(createRequest(item(COFFEE, 1)), CLIENT));
+        service.markPaid(orderId);
+        service.accept(orderId, SELLER);
+        shifts.setBreak(SELLER.getId(), false);
+        UUID backup = UUID.randomUUID();
+        jdbc.update("INSERT INTO users (id, username, email, first_name, last_name, role) VALUES (?, ?, ?, 'Test', 'Backup', 'SELLER')",
+                backup, backup.toString(), backup + "@example.test");
+        jdbc.update("INSERT INTO cafeteria_sellers (cafeteria_id, seller_id) VALUES (?, ?)", CAFETERIA, backup);
+        shifts.open(backup, Instant.now().minusSeconds(10), Instant.now().plusSeconds(3600));
+        shifts.end(SELLER.getId());
+        assertThat(shifts.running(CAFETERIA)).isTrue();
+        jdbc.update("UPDATE seller_shifts SET starts_at = now() - interval '1 hour', ends_at = now() - interval '1 second' WHERE seller_id = ?", backup);
+        assertError("CAFETERIA_INACTIVE", () -> service.create(createRequest(item(COFFEE, 1)), CLIENT));
+        assertThat(service.findById(orderId).getStatus()).isEqualTo(OrderStatus.ACCEPTED);
+    }
+
+    @Test
+    void twoAssignedSellersCanProcessTheSameOrder() {
+        var colleague = principal();
+        jdbc.update("INSERT INTO cafeteria_sellers (cafeteria_id, seller_id) VALUES (?, ?)", CAFETERIA, colleague.getId());
+        Long orderId = service.create(createRequest(item(COFFEE, 1)), CLIENT).getId();
+        service.markPaid(orderId);
+        service.accept(orderId, SELLER);
+        service.ready(orderId, colleague);
+        jdbc.update("DELETE FROM cafeteria_sellers WHERE seller_id=?", SELLER.getId());
+        assertError("FORBIDDEN", () -> service.handOver(orderId, SELLER));
+        service.handOver(orderId, colleague);
+        assertThat(service.findById(orderId).getStatus()).isEqualTo(OrderStatus.DONE);
     }
 
     @Test

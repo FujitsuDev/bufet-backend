@@ -5,6 +5,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 import ru.fujitsu.cafeteria.enumiration.Role;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -33,4 +34,9 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     Role role;
+
+    @Column(nullable = false)
+    boolean enabled = true;
+
+    Instant sessionInvalidatedAt;
 }

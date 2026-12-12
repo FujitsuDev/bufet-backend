@@ -7,6 +7,7 @@ import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 import ru.fujitsu.cafeteria.db.User;
@@ -52,6 +53,13 @@ public class JwtAuthenticationConverter implements Converter<Jwt, AbstractAuthen
                                 .build()
                         )
                 );
+
+        var invalidatedAt = user.getSessionInvalidatedAt();
+        if (!user.isEnabled()
+                || (user.getRole() != null && user.getRole() != role)
+                || (invalidatedAt != null && (source.getIssuedAt() == null || source.getIssuedAt().isBefore(invalidatedAt)))) {
+            throw new InvalidBearerTokenException("User access has changed");
+        }
 
         UserPrincipal principal = UserPrincipal.builder()
                 .id(id)

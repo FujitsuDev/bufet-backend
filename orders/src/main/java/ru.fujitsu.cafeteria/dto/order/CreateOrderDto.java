@@ -8,6 +8,7 @@ import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import ru.fujitsu.cafeteria.dto.order.orderitem.CreateOrderItemDto;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,6 +25,8 @@ public class CreateOrderDto {
 
     @JsonProperty("idempotency_key")
     String idempotencyKey;
+
+    BigDecimal expectedTotal;
 
     List<CreateOrderItemDto> items = new ArrayList<>();
 }

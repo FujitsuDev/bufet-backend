@@ -13,6 +13,8 @@ import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface CafeteriaMapper {
+    @Mapping(target = "acceptingOrders", ignore = true)
+    @Mapping(target = "closesAt", ignore = true)
     CafeteriaScrollDto toScrollDto(Cafeteria entity);
 
     List<CafeteriaScrollDto> toScrollDtos(List<Cafeteria> entities);
@@ -21,13 +23,15 @@ public interface CafeteriaMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "menuPositions", ignore = true)
-    @Mapping(target = "sellerId", ignore = true)
+    @Mapping(target = "sellerIds", ignore = true)
     @Mapping(target = "active", ignore = true)
+    @Mapping(target = "onBreak", ignore = true)
     Cafeteria create(CreateCafeteriaDto dto);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "menuPositions", ignore = true)
-    @Mapping(target = "sellerId", ignore = true)
+    @Mapping(target = "sellerIds", ignore = true)
     @Mapping(target = "active", ignore = true)
+    @Mapping(target = "onBreak", ignore = true)
     void update(@MappingTarget Cafeteria cafeteria, UpdateCafeteriaDto dto);
 }

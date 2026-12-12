@@ -18,6 +18,7 @@ public class SellerCafeteriaAccess {
     @Transactional(propagation = Propagation.MANDATORY)
     public Cafeteria lockAssigned(UUID sellerId) {
         return repository.lockBySellerId(sellerId)
+                .filter(cafeteria -> repository.hasSeller(cafeteria.getId(), sellerId))
                 .orElseThrow(() -> new AccessDeniedException("Seller has no current cafeteria assignment"));
     }
 }

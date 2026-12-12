@@ -19,6 +19,7 @@ public class SellerAssignmentDelivery {
     private final JdbcTemplate jdbc;
     private final CafeteriaRepository cafeterias;
     private final KeycloakClient keycloak;
+    private final UserService users;
 
     @Transactional
     public void deliver(UUID sellerId) {
@@ -32,6 +33,7 @@ public class SellerAssignmentDelivery {
         }
         // Resolve current state, so retries can never replay an obsolete assignment.
         Long cafeteriaId = cafeterias.findBySellerId(sellerId).map(Cafeteria::getId).orElse(null);
+        users.lockAccount(sellerId); // Serialize Keycloak attribute changes with account updates.
         try {
             keycloak.setUserCafeteriaId(sellerId, cafeteriaId);
         } catch (RuntimeException exception) {
