@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.fujitsu.cafeteria.dto.filter.OrderFilter;
@@ -15,6 +16,7 @@ import ru.fujitsu.cafeteria.dto.order.OrderClientDto;
 import ru.fujitsu.cafeteria.dto.order.UpdateOrderDto;
 import ru.fujitsu.cafeteria.mapper.OrderMapper;
 import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
+import ru.fujitsu.cafeteria.service.OrderPaymentService;
 import ru.fujitsu.cafeteria.service.OrderService;
 
 @Tag(
@@ -27,6 +29,7 @@ import ru.fujitsu.cafeteria.service.OrderService;
 public class ClientOrderController {
 
     OrderService service;
+    OrderPaymentService payments;
     OrderMapper mapper;
 
     @Operation(
@@ -63,6 +66,18 @@ public class ClientOrderController {
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         service.update(id, dto, principal);
+    }
+
+    @Operation(
+            summary = "Оплата заказа покупателя"
+    )
+    @PostMapping("{id}/pay")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void pay(
+            @PathVariable(name = "id") Long id,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        payments.pay(id, principal);
     }
 
     @Operation(

@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import ru.fujitsu.cafeteria.db.Order;
@@ -25,6 +26,7 @@ import ru.fujitsu.cafeteria.exception.InvalidOrderStatusUpdateException;
 import ru.fujitsu.cafeteria.exception.OrderRequestException.StockShortage;
 import ru.fujitsu.cafeteria.exception.OrderRequestException;
 import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
+import ru.fujitsu.cafeteria.service.OrderPaymentService;
 import ru.fujitsu.cafeteria.service.OrderService;
 import ru.fujitsu.cafeteria.service.SellerShiftService;
 
@@ -41,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = "spring.jpa.open-in-view=false")
+@ActiveProfiles("test")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @EnabledIfEnvironmentVariable(named = "CAFETERIA_TEST_DATABASE_URL", matches = "jdbc:postgresql:.+")
 class StockReservationIntegrationTest {
@@ -61,6 +64,9 @@ class StockReservationIntegrationTest {
     OrderService service;
 
     @Autowired
+    OrderPaymentService payments;
+
+    @Autowired
     JdbcTemplate jdbc;
 
     @Autowired SellerShiftService shifts;
@@ -78,7 +84,7 @@ class StockReservationIntegrationTest {
 
     @BeforeEach
     void seedMenu() {
-        jdbc.execute("TRUNCATE stock_reservations, order_items, orders, menu_positions, seller_shifts, cafeteria_sellers, cafeterias, products, categories");
+        jdbc.execute("TRUNCATE order_payments, stock_reservations, order_items, orders, menu_positions, seller_shifts, cafeteria_sellers, cafeterias, products, categories");
         jdbc.update("INSERT INTO cafeterias (id, address, is_active) VALUES (?, 'Office', true)", CAFETERIA);
         jdbc.update("INSERT INTO cafeteria_sellers (cafeteria_id, seller_id) VALUES (?, ?)", CAFETERIA, SELLER.getId());
         jdbc.update("""
@@ -105,7 +111,7 @@ class StockReservationIntegrationTest {
         Long orderId = service.create(createRequest(item(COFFEE, 1)), CLIENT).getId();
         shifts.setBreak(SELLER.getId(), true);
         assertError("CAFETERIA_INACTIVE", () -> service.create(createRequest(item(COFFEE, 1)), CLIENT));
-        service.markPaid(orderId);
+        payments.pay(orderId, CLIENT);
         service.accept(orderId, SELLER);
         shifts.setBreak(SELLER.getId(), false);
         UUID backup = UUID.randomUUID();
@@ -125,7 +131,7 @@ class StockReservationIntegrationTest {
         var colleague = principal();
         jdbc.update("INSERT INTO cafeteria_sellers (cafeteria_id, seller_id) VALUES (?, ?)", CAFETERIA, colleague.getId());
         Long orderId = service.create(createRequest(item(COFFEE, 1)), CLIENT).getId();
-        service.markPaid(orderId);
+        payments.pay(orderId, CLIENT);
         service.accept(orderId, SELLER);
         service.ready(orderId, colleague);
         jdbc.update("DELETE FROM cafeteria_sellers WHERE seller_id=?", SELLER.getId());
@@ -204,16 +210,71 @@ class StockReservationIntegrationTest {
 
     @ParameterizedTest
     @EnumSource(value = OrderStatus.class, names = {"NOT_PAID", "PAID", "ACCEPTED", "READY"})
-    void cancellationRestoresStockExactlyOnceFromEveryActiveStatus(OrderStatus status) {
+    void cancellationOrRefundRestoresStockExactlyOnceFromEveryActiveStatus(OrderStatus status) {
         Long orderId = service.create(createRequest(item(COFFEE, 3)), CLIENT).getId();
         advanceTo(orderId, status);
         assertActiveReservationsMatchItems(orderId);
 
         assertError("FORBIDDEN", () -> service.cancelByClient(orderId, OTHER));
         assertError("FORBIDDEN", () -> service.cancelBySeller(orderId, OTHER));
-        service.cancelBySeller(orderId, SELLER);
+        if (status == OrderStatus.NOT_PAID) {
+            service.cancelBySeller(orderId, SELLER);
+        } else {
+            assertError("PAID_ORDER_CANNOT_BE_CANCELLED", () -> service.cancelBySeller(orderId, SELLER));
+            assertError("PAID_ORDER_CANNOT_BE_CANCELLED", () -> service.cancelByClient(orderId, CLIENT));
+            payments.refund(orderId);
+            payments.refund(orderId);
+            assertThat(jdbc.queryForObject("SELECT state FROM order_payments WHERE order_id = ?", String.class,
+                    orderId)).isEqualTo("REFUNDED");
+        }
         service.cancelByClient(orderId, CLIENT);
 
+        assertThat(service.findById(orderId).getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(states(orderId)).containsExactly("RELEASED");
+        assertThat(available(COFFEE_POSITION)).isEqualTo(5);
+    }
+
+    @Test
+    void concurrentPaymentRequestsShareOnePaymentWithoutChangingTheReservation() throws Exception {
+        Long orderId = service.create(createRequest(item(COFFEE, 3)), CLIENT).getId();
+        Callable<String> pay = () -> {
+            payments.pay(orderId, CLIENT);
+            return "paid";
+        };
+
+        assertThat(race(pay, pay)).containsExactly("paid", "paid");
+        assertThat(service.findById(orderId).getStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(jdbc.queryForObject("SELECT amount FROM order_payments WHERE order_id = ?", BigDecimal.class,
+                orderId)).isEqualByComparingTo("7.50");
+        assertThat(states(orderId)).containsExactly("ACTIVE");
+        assertThat(available(COFFEE_POSITION)).isEqualTo(2);
+    }
+
+    @Test
+    void resumesPersistedPaymentAndRefundWithoutAllowingConflictingOrderChanges() {
+        Long orderId = service.create(createRequest(item(COFFEE, 3)), CLIENT).getId();
+        UUID chargeKey = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO order_payments (order_id, charge_key, amount, state)
+                VALUES (?, ?, 7.50, 'CHARGE_PENDING')
+                """, orderId, chargeKey);
+
+        assertError("PAYMENT_IN_PROGRESS", () -> service.cancelByClient(orderId, CLIENT));
+        assertError("PAYMENT_IN_PROGRESS", () -> service.update(orderId, update(), CLIENT));
+        payments.pay(orderId, CLIENT);
+        assertThat(jdbc.queryForObject("SELECT payment_reference FROM order_payments WHERE order_id = ?",
+                String.class, orderId)).isEqualTo("test-" + chargeKey);
+
+        service.accept(orderId, SELLER);
+        service.ready(orderId, SELLER);
+        UUID refundKey = UUID.randomUUID();
+        jdbc.update("UPDATE order_payments SET state = 'REFUND_PENDING', refund_key = ? WHERE order_id = ?",
+                refundKey, orderId);
+
+        assertError("PAYMENT_IN_PROGRESS", () -> service.handOver(orderId, SELLER));
+        payments.refund(orderId);
+        assertThat(jdbc.queryForObject("SELECT refund_key FROM order_payments WHERE order_id = ?",
+                UUID.class, orderId)).isEqualTo(refundKey);
         assertThat(service.findById(orderId).getStatus()).isEqualTo(OrderStatus.CANCELLED);
         assertThat(states(orderId)).containsExactly("RELEASED");
         assertThat(available(COFFEE_POSITION)).isEqualTo(5);
@@ -281,7 +342,7 @@ class StockReservationIntegrationTest {
         assertThat(available(TEA_POSITION)).isEqualTo(3);
         assertThat(service.findById(orderId).getTotalPrice()).isEqualByComparingTo("9.50");
         assertActiveReservationsMatchItems(orderId);
-        service.markPaid(orderId);
+        payments.pay(orderId, CLIENT);
         assertError("ORDER_ITEMS_LOCKED", () -> service.update(orderId, update(), CLIENT));
     }
 
@@ -416,7 +477,7 @@ class StockReservationIntegrationTest {
         if (status == OrderStatus.NOT_PAID) {
             return;
         }
-        service.markPaid(id);
+        payments.pay(id, CLIENT);
         if (status == OrderStatus.PAID) {
             return;
         }
