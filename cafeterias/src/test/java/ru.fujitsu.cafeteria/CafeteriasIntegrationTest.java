@@ -92,7 +92,10 @@ class CafeteriasIntegrationTest {
             when(users.lockAccount(id)).thenReturn(Optional.of(seller));
         }
         http = webAppContextSetup(context).apply(springSecurity()).build();
-        jdbc.execute("TRUNCATE stock_reservations, order_items, orders, menu_positions, seller_shifts, cafeteria_sellers, cafeterias, products, categories, seller_assignment_outbox");
+        jdbc.execute("""
+                TRUNCATE order_payments, stock_reservations, order_items, orders, menu_positions,
+                         seller_shifts, cafeteria_sellers, cafeterias, products, categories, seller_assignment_outbox
+                """);
         jdbc.execute("INSERT INTO cafeterias (id, title, address, is_active) VALUES (1, 'Open', 'Office', true), (2, 'Closed', 'Home', false)");
         jdbc.update("INSERT INTO cafeteria_sellers (cafeteria_id, seller_id) VALUES (1, ?)", A);
         jdbc.execute("INSERT INTO categories (id, title) VALUES (1, 'Drinks')");

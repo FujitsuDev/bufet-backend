@@ -21,7 +21,6 @@ public interface OrderService {
 
     void cancelByClient(Long id, UserPrincipal principal);
 
-    void markPaid(Long id);
 
     Order findById(Long id);
 

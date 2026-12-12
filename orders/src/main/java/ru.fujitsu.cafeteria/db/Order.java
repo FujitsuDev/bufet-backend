@@ -80,6 +80,11 @@ public class Order {
     List<OrderItem> items = new ArrayList<>();
 
     public void updateStatus(OrderStatus newStatus) {
+        requireStatusTransition(newStatus);
+        status = newStatus;
+    }
+
+    public void requireStatusTransition(OrderStatus newStatus) {
         if (status == null || !OrderStatus.statusTransitMap.get(status).contains(newStatus)) {
             throw new InvalidOrderStatusUpdateException(
                     String.format("Невозможно изменить статус заказа с %s на %s",
@@ -88,7 +93,6 @@ public class Order {
                     )
             );
         }
-        status = newStatus;
     }
 
     public void addItems(List<OrderItem> newItems) {

@@ -29,6 +29,7 @@ import ru.fujitsu.cafeteria.guard.OrderAccessGuard;
 import ru.fujitsu.cafeteria.mapper.OrderItemMapper;
 import ru.fujitsu.cafeteria.mapper.OrderMapper;
 import ru.fujitsu.cafeteria.security.auth.UserPrincipal;
+import ru.fujitsu.cafeteria.service.OrderPaymentService;
 import ru.fujitsu.cafeteria.service.OrderService;
 import ru.fujitsu.cafeteria.service.ReservationService;
 
@@ -51,6 +52,7 @@ public class OrderServiceImpl implements OrderService {
     OrderItemMapper itemMapper;
     OrderAccessGuard accessGuard;
     ReservationService reservations;
+    OrderPaymentService payments;
     JdbcTemplate jdbc;
     EntityManager entityManager;
 
@@ -130,15 +132,17 @@ public class OrderServiceImpl implements OrderService {
         cancel(order);
     }
 
-    @Override
-    public void markPaid(Long id) {
-        transition(lockById(id), OrderStatus.PAID);
-    }
-
     private void cancel(Order order) {
-        if (order.getStatus() != OrderStatus.CANCELLED) {
-            transition(order, OrderStatus.CANCELLED);
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            return;
         }
+        order.requireStatusTransition(OrderStatus.CANCELLED);
+        payments.requireNoPendingOperation(order);
+        if (!order.isPaymentBypassed() && order.getStatus() != OrderStatus.NOT_PAID) {
+            throw new OrderRequestException(HttpStatus.CONFLICT, "PAID_ORDER_CANNOT_BE_CANCELLED",
+                    "Оплаченный заказ можно отменить только через возврат оплаты");
+        }
+        transition(order, OrderStatus.CANCELLED);
     }
 
     @Override
@@ -151,6 +155,7 @@ public class OrderServiceImpl implements OrderService {
     public void handOver(Long id, UserPrincipal principal) {
         Order order = lockById(id);
         accessGuard.checkSeller(order, principal.getId());
+        payments.requireNoPendingOperation(order);
         transition(order, OrderStatus.DONE);
         order.setPickupTime(LocalDateTime.now());
     }
@@ -166,6 +171,7 @@ public class OrderServiceImpl implements OrderService {
     public void update(Long id, UpdateOrderDto dto, UserPrincipal principal) {
         Order order = lockById(id);
         accessGuard.checkOwnership(order, principal.getId());
+        payments.requireNoPendingOperation(order);
         List<OrderItem> newItems = itemMapper.toEntities(dto.getItems());
         order.validateItemUpdate(newItems);
         reservations.synchronize(order, newItems);
@@ -178,6 +184,7 @@ public class OrderServiceImpl implements OrderService {
     public void accept(Long id, UserPrincipal principal) {
         Order order = lockById(id);
         accessGuard.checkSeller(order, principal.getId());
+        payments.requireNoPendingOperation(order);
         transition(order, OrderStatus.ACCEPTED);
     }
 
@@ -185,6 +192,7 @@ public class OrderServiceImpl implements OrderService {
     public void ready(Long id, UserPrincipal principal) {
         Order order = lockById(id);
         accessGuard.checkSeller(order, principal.getId());
+        payments.requireNoPendingOperation(order);
         transition(order, OrderStatus.READY);
     }
 
