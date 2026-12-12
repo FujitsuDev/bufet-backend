@@ -11,6 +11,7 @@ import ru.fujitsu.cafeteria.db.Cafeteria;
 import ru.fujitsu.cafeteria.db.repository.CafeteriaRepository;
 import ru.fujitsu.cafeteria.dto.share.CafeteriaShareDto;
 import ru.fujitsu.cafeteria.mapper.CafeteriaMapper;
+import ru.fujitsu.cafeteria.service.SellerShiftService;
 
 import java.util.UUID;
 
@@ -22,6 +23,7 @@ public class CafeteriaClientService implements CafeteriaClient {
 
     CafeteriaRepository repository;
     CafeteriaMapper mapper;
+    SellerShiftService shifts;
 
     @Override
     public CafeteriaShareDto getInfoBySellerId(UUID sellerId) {
@@ -33,9 +35,10 @@ public class CafeteriaClientService implements CafeteriaClient {
 
     @Override
     public CafeteriaShareDto getInfoById(Long id) {
-        return mapper.toInfoDto(
-                repository.findById(id).orElseThrow(EntityNotFoundException::new)
-        );
+        var cafeteria = repository.lockById(id).orElseThrow(EntityNotFoundException::new);
+        var info = mapper.toInfoDto(cafeteria);
+        info.setActive(shifts.acceptingUntil(cafeteria) != null);
+        return info;
     }
 
     @Override

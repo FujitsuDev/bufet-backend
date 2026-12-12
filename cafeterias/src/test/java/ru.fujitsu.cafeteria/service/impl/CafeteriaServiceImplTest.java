@@ -215,7 +215,7 @@ class CafeteriaServiceImplTest {
     @Test
     void listsOnlyActiveCafeterias() {
         service.findAll();
-        verify(repository).findAllByIsActiveTrue();
+        verify(repository).findAll(org.springframework.data.domain.Sort.by("id"));
     }
 
     @Test

@@ -5,6 +5,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,7 +42,7 @@ public class CafeteriaServiceImpl implements CafeteriaService {
 
     @Override
     public List<Cafeteria> findAll() {
-        return repository.findAllByIsActiveTrue();
+        return repository.findAll(Sort.by("id"));
     }
 
     @Override

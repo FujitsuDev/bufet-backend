@@ -24,8 +24,6 @@ public interface CafeteriaRepository extends JpaRepository<Cafeteria, Long> {
     @Query("SELECT c FROM Cafeteria c WHERE :sellerId MEMBER OF c.sellerIds")
     Optional<Cafeteria> findBySellerId(@Param("sellerId") UUID sellerId);
 
-    List<Cafeteria> findAllByIsActiveTrue();
-
     @EntityGraph(attributePaths = "sellerIds")
     List<Cafeteria> findAllByOrderByTitleAscIdAsc();
 

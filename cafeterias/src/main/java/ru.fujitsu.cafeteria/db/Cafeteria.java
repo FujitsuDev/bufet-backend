@@ -51,4 +51,5 @@ public class Cafeteria {
     String address;
 
     boolean isActive = true;
+    boolean onBreak;
 }

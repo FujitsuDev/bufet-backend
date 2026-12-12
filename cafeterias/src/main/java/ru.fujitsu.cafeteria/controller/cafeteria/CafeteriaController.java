@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import ru.fujitsu.cafeteria.dto.cafeteria.CafeteriaScrollDto;
 import ru.fujitsu.cafeteria.mapper.CafeteriaMapper;
 import ru.fujitsu.cafeteria.service.CafeteriaService;
+import ru.fujitsu.cafeteria.service.SellerShiftService;
 
 import java.util.List;
 
@@ -25,13 +26,21 @@ public class CafeteriaController {
 
     CafeteriaService service;
     CafeteriaMapper mapper;
+    SellerShiftService shifts;
 
     @Operation(
             summary = "Получить все доступные буфеты"
     )
     @GetMapping
     public List<CafeteriaScrollDto> getAll() {
-        return mapper.toScrollDtos(service.findAll());
+        return service.findAll().stream().map(cafeteria -> {
+            var dto = mapper.toScrollDto(cafeteria);
+            var closesAt = shifts.acceptingUntil(cafeteria);
+            dto.setOnBreak(closesAt == null && cafeteria.isOnBreak());
+            dto.setClosesAt(closesAt);
+            dto.setAcceptingOrders(closesAt != null);
+            return dto;
+        }).toList();
     }
 
 }
