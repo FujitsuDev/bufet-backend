@@ -5,6 +5,7 @@ dependencies {
 
     implementation project(':common')
     implementation project(':users')
+    implementation project(':storage')
 
     testImplementation project(':security')
     testImplementation 'org.springframework.boot:spring-boot-starter-security'

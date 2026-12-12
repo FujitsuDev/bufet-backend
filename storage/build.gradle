@@ -1,0 +1,5 @@
+dependencies {
+    implementation 'org.springframework:spring-web'
+    implementation 'io.minio:minio:8.5.17'
+    runtimeOnly 'com.twelvemonkeys.imageio:imageio-webp:3.12.0'
+}
